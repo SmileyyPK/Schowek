@@ -163,3 +163,7 @@ Na macOS testy korzystają z prywatnej tablicy schowka (`pasteboardWithUniqueNam
 więc nie nadpisują tego, co masz skopiowane. Windows nie ma prywatnych schowków, dlatego
 testy schowka Windows uruchamiają się tylko w GitHub Actions
 (lokalnie: `set SCHOWEK_REAL_CLIPBOARD=1`).
+
+## 📄 Licencja
+
+MIT – możesz używać, zmieniać i rozpowszechniać ten kod, jeśli zostawisz informację o autorze. Pełna treść jest w pliku [LICENSE](LICENSE).
