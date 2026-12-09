@@ -12,13 +12,13 @@ import queue
 import threading
 from typing import Optional
 
-from .clipboard import Clip, Clipboard
+from .clipboard.base import Clip, ClipboardBackend
 
 log = logging.getLogger("schowek")
 
 
 class ClipboardWatcher(threading.Thread):
-    def __init__(self, clipboard: Clipboard, interval: float = 0.5) -> None:
+    def __init__(self, clipboard: ClipboardBackend, interval: float = 0.5) -> None:
         super().__init__(name="clipboard-watcher", daemon=True)
         self.clipboard = clipboard
         self.interval = interval

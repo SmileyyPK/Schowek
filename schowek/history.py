@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from .clipboard import Clip
+from .clipboard.base import Clip
 
 DEFAULT_DIR = Path.home() / ".schowek"
 DEFAULT_LIMIT = 100

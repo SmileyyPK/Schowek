@@ -2,9 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from schowek.clipboard import Clip
+from schowek.clipboard.base import Clip
 from schowek.history import History
-from tests.test_clipboard import png_bytes
+from tests.helpers import png_bytes
 
 
 class HistoryTest(unittest.TestCase):
