@@ -43,6 +43,12 @@ class HistoryTest(unittest.TestCase):
         self.history.set_pinned(item.id, True)
         self.assertEqual(self.texts(pinned_only=True), ["x"])
 
+    def test_filter_by_kind(self) -> None:
+        self.history.add(Clip("text", text="t"))
+        self.history.add(Clip("image", png=png_bytes()))
+        self.assertEqual([i.kind for i in self.history.search(kind="image")], ["image"])
+        self.assertEqual(self.history.count(), 2)
+
     def test_image_saved_and_removed(self) -> None:
         item = self.history.add(Clip("image", png=png_bytes()))
         self.assertTrue(item.image_path.exists())

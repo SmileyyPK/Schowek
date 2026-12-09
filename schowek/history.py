@@ -96,7 +96,7 @@ class History:
         row = self.db.execute("SELECT * FROM items WHERE hash = ?", (digest,)).fetchone()
         return self._item(row)
 
-    def search(self, query: str = "", pinned_only: bool = False) -> list[Item]:
+    def search(self, query: str = "", pinned_only: bool = False, kind: Optional[str] = None) -> list[Item]:
         """Przypięte na górze, potem od najnowszych. Szuka bez względu na wielkość liter."""
         sql = "SELECT * FROM items WHERE 1=1"
         params: list = []
@@ -106,8 +106,14 @@ class History:
             params.append(f"%{escaped}%")
         if pinned_only:
             sql += " AND pinned = 1"
+        if kind:
+            sql += " AND kind = ?"
+            params.append(kind)
         sql += " ORDER BY pinned DESC, last_used DESC"
         return [self._item(row) for row in self.db.execute(sql, params)]
+
+    def count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM items WHERE pinned = 0").fetchone()[0]
 
     def set_pinned(self, item_id: int, pinned: bool) -> None:
         with self.db:
