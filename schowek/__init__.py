@@ -1,0 +1,1 @@
+"""Menedżer schowka z historią."""
