@@ -2,8 +2,8 @@
 
 import sys
 
-if sys.platform != "darwin":
-    sys.exit("Ta wersja obsługuje schowek macOS (NSPasteboard).")
+if sys.platform not in ("darwin", "win32"):
+    sys.exit("Schowek działa na macOS i Windowsie.")
 
 from .app import run
 
