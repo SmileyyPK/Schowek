@@ -50,6 +50,18 @@ Najszybszy sposób: **skrót → wpisz kilka liter → Enter → wklej**.
 Zamknięcie okna tylko je chowa — Schowek dalej zapisuje historię w tle.
 Żeby go wyłączyć, użyj przycisku **Zakończ** albo `⌘Q` / `Ctrl+Q`.
 
+## 📥 Pobierz
+
+Gotowe wersje, bez instalowania Pythona ani Xcode, są w [Releases](https://github.com/SmileyyPK/schowek/releases/latest) i na stronie [smileyypk.github.io](https://smileyypk.github.io):
+
+| System | Plik |
+|---|---|
+| macOS – Apple Silicon (M1 i nowsze) | [Schowek-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-AppleSilicon.zip) |
+| macOS – Intel | [Schowek-macOS-Intel.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-Intel.zip) |
+| Windows 10/11 | [Schowek-Windows.exe](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-Windows.exe) |
+
+Aplikacje nie są podpisane płatnym certyfikatem Apple ani Microsoft, więc przy pierwszym uruchomieniu system zapyta o zgodę: na macOS **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**, na Windows **Więcej informacji → Uruchom mimo to**.
+
 ## 🚀 Instalacja
 
 **macOS** — Python 3.10+ z Tk (`brew install python-tk@3.12`):
