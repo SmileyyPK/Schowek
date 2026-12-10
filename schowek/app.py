@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 import customtkinter as ctk
 from PIL import Image
 
-from . import APP_NAME, REPO, __version__, updates
+from . import APP_NAME, REPO, __version__, autostart, updates
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
@@ -308,12 +308,16 @@ class App(ctk.CTk):
         bottom.pack(side="bottom", fill="x")
         actions = ctk.CTkFrame(bottom, fg_color="transparent")
         actions.pack(fill="x", padx=PAD, pady=(12, 14))
-        self.pause_switch = ctk.CTkSwitch(
-            actions, text="Wstrzymaj zapisywanie", command=self._toggle_pause, font=font(13), text_color=MUTED,
-            fg_color=LINE_2, progress_color=RED, button_color=TEXT, button_hover_color="#ffffff",
-            switch_width=38, switch_height=20,
-        )
-        self.pause_switch.pack(side="left")
+        switches = ctk.CTkFrame(actions, fg_color="transparent")
+        switches.pack(side="left")
+        self.pause_switch = self._switch(switches, "Wstrzymaj zapisywanie", self._toggle_pause)
+        self.pause_switch.pack(anchor="w")
+        self.login_switch = self._switch(switches, "Uruchamiaj przy logowaniu", self._toggle_login)
+        if autostart.is_enabled():
+            self.login_switch.select()
+        if not autostart.available():  # Windows ze źródeł: nie ma czego wpisać do rejestru
+            self.login_switch.configure(state="disabled", text_color=DIM)
+        self.login_switch.pack(anchor="w", pady=(8, 0))
         ghost_button(actions, "Wyczyść", self._clear_history, danger=True, width=92).pack(side="right")
         ghost_button(actions, "Zakończ", self.quit_app, width=92).pack(side="right", padx=8)
 
@@ -346,6 +350,13 @@ class App(ctk.CTk):
         self.toast = ctk.CTkLabel(self, text="", fg_color=TEXT, text_color=ON_RED, bg_color=PANEL,
                                   corner_radius=16, height=32, font=font(13, bold=True))
         self._bottom = bottom
+
+    def _switch(self, master, text: str, command: Callable[[], None]) -> ctk.CTkSwitch:
+        return ctk.CTkSwitch(
+            master, text=text, command=command, font=font(13), text_color=MUTED,
+            fg_color=LINE_2, progress_color=RED, button_color=TEXT, button_hover_color="#ffffff",
+            switch_width=38, switch_height=20,
+        )
 
     def _paint_status(self) -> None:
         paused = self.watcher.paused
@@ -620,6 +631,16 @@ class App(ctk.CTk):
         self._paint_status()
         self._show_toast("Zapisywanie wstrzymane" if paused else "Zapisuję dalej")
 
+    def _toggle_login(self) -> None:
+        enabled = bool(self.login_switch.get())
+        try:
+            autostart.set_enabled(enabled)
+        except OSError as error:
+            self.login_switch.select() if autostart.is_enabled() else self.login_switch.deselect()
+            self._show_toast(f"Nie udało się: {error.strerror or error}")
+            return
+        self._show_toast("Schowek ruszy w tle po zalogowaniu" if enabled else "Bez startu przy logowaniu")
+
     def _on_search(self, event) -> None:
         if event.keysym in ("Return", "Escape"):
             return
@@ -674,7 +695,10 @@ class App(ctk.CTk):
         self.destroy()
 
 
-def run() -> None:
+def run(argv: Optional[list[str]] = None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
+    hidden = autostart.HIDDEN in argv  # start przy logowaniu: tylko nasłuch, okno schowane
+    autostart.refresh()
     history = History()
     watcher = ClipboardWatcher(Clipboard())
     watcher.start()
@@ -689,6 +713,9 @@ def run() -> None:
         label = ""
 
     app = App(history, watcher, hotkey_label=label)
+    if hidden:
+        app.withdraw()
+        print(f"Schowek działa w tle. Pokaż okno: {label or 'kliknij ikonę w Docku'}")
     try:
         app.mainloop()
     finally:
