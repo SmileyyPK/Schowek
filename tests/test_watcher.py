@@ -44,10 +44,11 @@ class WatcherTest(unittest.TestCase):
             raise OSError("schowek zajęty")
 
         self.clipboard.read = broken
-        self.clipboard.write(Clip("text", text="x"))
+        # zapis dopiero w środku assertLogs — na wolnym runnerze wątek zdążyłby zalogować błąd wcześniej
         with self.assertLogs("schowek", level="ERROR"):
+            self.clipboard.write(Clip("text", text="x"))
             import time
-            time.sleep(0.1)
+            time.sleep(0.3)
         self.assertTrue(self.watcher.is_alive())
 
 
