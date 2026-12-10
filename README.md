@@ -34,8 +34,8 @@
 | wpisz | wpisz | Lista **filtruje się w trakcie pisania**, bez względu na wielkość liter i polskie znaki. |
 | **Enter** | **Enter** | Pierwszy wynik wraca do schowka, a okno się chowa. Od razu wklejasz. |
 
-Najszybszy sposób: **skrót → kilka liter → Enter → wklej**. Schowek działa w tle, nie łączy się
-z internetem i nie zapisuje haseł z menedżerów haseł.
+Najszybszy sposób: **skrót → kilka liter → Enter → wklej**. Schowek działa w tle, historia nie opuszcza
+komputera, a hasła z menedżerów haseł nie są zapisywane.
 
 ## Spis treści
 
@@ -64,6 +64,7 @@ z internetem i nie zapisuje haseł z menedżerów haseł.
 | 🗂️ | **Filtry** | Wszystko · Tekst · Obrazki · Przypięte. |
 | ⏸️ | **Wstrzymaj zapisywanie** | Przełącznik na czas, gdy kopiujesz coś, czego nie chcesz w historii. |
 | 💾 | **Pamięć między uruchomieniami** | Historia w SQLite w `~/.schowek/`. |
+| 🔔 | **Powiadomienie o aktualizacji** | Przy starcie i raz na dobę pyta GitHuba o nowe wydanie. Gdy jest, nad listą pojawia się pasek z przyciskiem **Pobierz**. Kliknij numer wersji w stopce, by sprawdzić od razu. |
 | 🌑 | **Czarno-czerwony wygląd** | Jak na stronie [smileyypk.github.io](https://smileyypk.github.io). |
 
 ## 📥 Pobierz
@@ -104,7 +105,9 @@ i na stronie [smileyypk.github.io](https://smileyypk.github.io):
 
 ## Prywatność i bezpieczeństwo
 
-- 🌐 **Zero połączeń sieciowych.** Historia zostaje na Twoim komputerze.
+- 🌐 **Historia nie opuszcza komputera.** Jedyne połączenie to sprawdzenie aktualizacji: jedno zapytanie
+  do `api.github.com` o najnowsze wydanie, bez żadnych Twoich danych. Bez internetu Schowek działa normalnie.
+  Automatyczne sprawdzanie wyłączysz zmienną środowiskową `SMILEYY_NO_UPDATE_CHECK=1`.
 - 🔐 **Hasła są pomijane.** Menedżery haseł oznaczają hasła specjalnym typem
   (macOS: `org.nspasteboard.ConcealedType`, [nspasteboard.org](http://nspasteboard.org); Windows:
   `ExcludeClipboardContentFromMonitorProcessing` albo `CanIncludeInClipboardHistory = 0`). Takich wpisów
@@ -175,6 +178,7 @@ schowek/
 │   ├── _macos.py     // Carbon RegisterEventHotKey (ctypes)
 │   └── _windows.py   // RegisterHotKey + pętla komunikatów (ctypes)
 ├── watcher.py        // wątek nasłuchujący
+├── updates.py        // sprawdzanie aktualizacji (GitHub Releases)
 └── history.py        // historia w SQLite: limit, przypinanie, wyszukiwanie
 ```
 
@@ -205,6 +209,10 @@ którą okno opróżnia co 200 ms.
 **Obrazki.** macOS daje PNG albo TIFF, Windows PNG albo `CF_DIB` (bitmapę bez nagłówka). Wszystko jest
 zamieniane przez Pillow na PNG. Przy wklejaniu Schowek oddaje dwa formaty, żeby zadziałało także w starszych
 aplikacjach. Duplikaty rozpoznaje po skrócie SHA-256.
+
+**Aktualizacje.** `updates.py` w osobnym wątku pobiera `releases/latest` z API GitHuba, porównuje numer
+wersji z tagiem, z którego zbudowano aplikację, i wybiera plik dla Twojego systemu. Wersje uruchamiane ze źródeł
+nie sprawdzają aktualizacji same, tylko po kliknięciu numeru wersji.
 
 **Bez pętli.** Gdy kopiujesz wpis z historii, wątek nasłuchujący wie, że to on zmienił schowek, i nie zapisuje
 tego jako nowej rzeczy.
