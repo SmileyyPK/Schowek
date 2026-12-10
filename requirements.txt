@@ -1,4 +1,5 @@
 customtkinter>=5.2
 Pillow>=10.0
+certifi>=2023.7  # certyfikaty HTTPS do sprawdzania aktualizacji w spakowanej aplikacji
 pyobjc-framework-Cocoa>=10.0; sys_platform == "darwin"
 pywin32>=306; sys_platform == "win32"
