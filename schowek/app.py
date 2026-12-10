@@ -8,18 +8,20 @@ import sys
 import threading
 import time
 import tkinter
+import webbrowser
 from typing import Callable, Optional
 from urllib.parse import urlparse
 
 import customtkinter as ctk
 from PIL import Image
 
+from . import APP_NAME, REPO, __version__, updates
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
 from .theme import (
     APP_ICO, BG, BG_2, DIM, ERROR_TEXT, ICON_BG, LINE, LINE_2, MUTED, OK, ON_RED, ON_SELECTED, PANEL,
-    PANEL_2, RED, RED_2, RED_LINE, RED_SOFT, TEXT, Picture, app_icon, font, ghost_button, icon, kbd,
+    PANEL_2, RED, RED_2, RED_HOVER, RED_LINE, RED_SOFT, TEXT, Picture, app_icon, font, ghost_button, icon, kbd,
     mono_font, rounded,
 )
 from .tk_fonts import load_fonts
@@ -37,6 +39,7 @@ FIND = "⌘F" if IS_MAC else "Ctrl+F"
 ENTER = "↩" if IS_MAC else "Enter"
 
 URL = re.compile(r"^(https?://|www\.)\S+$", re.IGNORECASE)
+UPDATE_EVERY_MS = 24 * 60 * 60 * 1000  # okno działa w tle cały dzień — sprawdzamy raz na dobę
 CODE_HINTS = ("{", "}", ";", "=>", "();", "</", "def ", "import ", "return ", "const ", "function ", "print(")
 
 
@@ -217,6 +220,7 @@ class App(ctk.CTk):
         # Skrót może przyjść z innego wątku (Windows) — okno sprawdza tę flagę w swojej pętli.
         self.show_requested = threading.Event()
         self._hint_shown = False
+        self._update_skipped = ""  # wersja, dla której zamknięto pasek „Później”
 
         self._build()
         self.refresh()
@@ -227,6 +231,8 @@ class App(ctk.CTk):
         if IS_MAC:
             self.createcommand("tk::mac::Quit", self.quit_app)  # ⌘Q i „Zakończ” z menu
             self.createcommand("tk::mac::ReopenApplication", self.show)  # klik w ikonę w Docku
+        if updates.auto_check_allowed():
+            self.after(3000, self._check_updates)
 
     # ---------- wygląd ----------
 
@@ -249,6 +255,19 @@ class App(ctk.CTk):
         self.status_dot = ctk.CTkLabel(header, text="●", font=mono_font(10), text_color=OK, width=12)
         self.status_dot.pack(side="right", padx=(0, 6))
         self._paint_status()
+
+        # pasek „nowa wersja” — pokazywany dopiero, gdy GitHub ma nowsze wydanie
+        self.update_bar = ctk.CTkFrame(self, fg_color=RED_SOFT, border_width=1, border_color=RED_LINE, corner_radius=12)
+        self.update_text = ctk.CTkLabel(self.update_bar, text="", font=font(13, bold=True), text_color=TEXT, anchor="w")
+        self.update_text.pack(side="left", padx=(14, 6), pady=8)
+        ctk.CTkButton(self.update_bar, text="Później", command=self._skip_update, width=70, height=28, corner_radius=14,
+                      fg_color="transparent", hover_color=PANEL_2, text_color=MUTED, font=font(12, bold=True)
+                      ).pack(side="right", padx=(0, 10))
+        ctk.CTkButton(self.update_bar, text="Pobierz", command=self._download_update, width=80, height=28,
+                      corner_radius=14, fg_color=RED, hover_color=RED_HOVER, text_color=ON_RED, font=font(12, bold=True)
+                      ).pack(side="right", padx=(0, 4))
+        self._update_release: Optional[updates.Release] = None
+        self._header = header
 
         # etykieta sekcji jak na stronie: czerwona kreska, „01 · HISTORIA”, licznik
         section = ctk.CTkFrame(self, fg_color="transparent")
@@ -309,6 +328,13 @@ class App(ctk.CTk):
             ctk.CTkLabel(footer, text="pokaż / ukryj", font=mono_font(11), text_color=DIM, height=16).pack(
                 side="right", padx=(6, PAD))
             kbd(footer, self.hotkey_label).pack(side="right", pady=9)
+        # numer wersji: kliknięcie sprawdza aktualizacje
+        self.version_label = ctk.CTkLabel(footer, text=f"v{__version__}", font=mono_font(11), text_color=DIM, height=16,
+                                          cursor="hand2")
+        self.version_label.pack(side="left", padx=(16, 0))
+        self.version_label.bind("<Button-1>", lambda _: self._check_updates(manual=True))
+        self.version_label.bind("<Enter>", lambda _: self.version_label.configure(text_color=RED))
+        self.version_label.bind("<Leave>", lambda _: self.version_label.configure(text_color=DIM))
 
         self.list = ctk.CTkScrollableFrame(
             self, corner_radius=14, border_width=1, border_color=LINE, fg_color=PANEL,
@@ -494,6 +520,45 @@ class App(ctk.CTk):
         if self._toast_job:
             self.after_cancel(self._toast_job)
         self._toast_job = self.after(1400, self.toast.place_forget)
+
+    # ---------- aktualizacje ----------
+
+    def _check_updates(self, manual: bool = False) -> None:
+        """Pyta GitHuba w tle; wynik odbiera pętla okna (tkinter nie lubi innych wątków)."""
+        if manual:
+            self._show_toast("Sprawdzam aktualizacje…")
+        box: list = []
+        updates.check_in_background(REPO, APP_NAME, __version__, lambda found, error: box.append((found, error)))
+
+        def poll() -> None:
+            if not box:
+                self.after(300, poll)
+                return
+            found, error = box[0]
+            if found and (manual or found.version != self._update_skipped):
+                self._show_update(found)
+            elif manual:
+                self._show_toast(error or f"Masz najnowszą wersję ({__version__})")
+            if not manual:
+                self.after(UPDATE_EVERY_MS, self._check_updates)
+
+        self.after(300, poll)
+
+    def _show_update(self, release: updates.Release) -> None:
+        self._update_release = release
+        self.update_text.configure(text=f"Nowa wersja {release.version} jest gotowa")
+        if not self.update_bar.winfo_ismapped():
+            self.update_bar.pack(fill="x", padx=PAD, pady=(14, 0), after=self._header)
+
+    def _download_update(self) -> None:
+        if self._update_release:
+            webbrowser.open(self._update_release.download_url)
+        self.update_bar.pack_forget()
+
+    def _skip_update(self) -> None:
+        if self._update_release:
+            self._update_skipped = self._update_release.version
+        self.update_bar.pack_forget()
 
     # ---------- akcje ----------
 
