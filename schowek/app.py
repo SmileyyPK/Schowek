@@ -1,12 +1,15 @@
-"""Okno menedżera schowka (customtkinter)."""
+"""Okno menedżera schowka (customtkinter) w stylu strony smileyy. — tylko ciemny motyw."""
 
 from __future__ import annotations
 
 import queue
+import re
 import sys
 import threading
 import time
-from typing import Optional
+import tkinter
+from typing import Callable, Optional
+from urllib.parse import urlparse
 
 import customtkinter as ctk
 from PIL import Image
@@ -14,15 +17,27 @@ from PIL import Image
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
+from .theme import (
+    APP_ICO, BG, BG_2, DIM, ERROR_TEXT, ICON_BG, LINE, LINE_2, MUTED, OK, ON_RED, ON_SELECTED, PANEL,
+    PANEL_2, RED, RED_2, RED_LINE, RED_SOFT, TEXT, Picture, app_icon, font, ghost_button, icon, kbd,
+    mono_font, rounded,
+)
+from .tk_fonts import load_fonts
 from .watcher import ClipboardWatcher
 
-FILTERS = {"Wszystko": {}, "Tekst": {"kind": "text"}, "Obrazki": {"kind": "image"}, "📌 Przypięte": {"pinned_only": True}}
-THUMB = 56
-PIN_ON = "#F5A623"
+FILTERS = {"Wszystko": {}, "Tekst": {"kind": "text"}, "Obrazki": {"kind": "image"}, "Przypięte": {"pinned_only": True}}
+THUMB_W, THUMB_H = 160, 56  # największa miniatura obrazka w liście
+WIDTH = 520
+PAD = 24  # margines okna
 IS_MAC = sys.platform == "darwin"
 MOD = "Command" if IS_MAC else "Control"  # nazwa modyfikatora w tkinterze
 PASTE = "⌘V" if IS_MAC else "Ctrl+V"
+COPY = "⌘C" if IS_MAC else "Ctrl+C"
 FIND = "⌘F" if IS_MAC else "Ctrl+F"
+ENTER = "↩" if IS_MAC else "Enter"
+
+URL = re.compile(r"^(https?://|www\.)\S+$", re.IGNORECASE)
+CODE_HINTS = ("{", "}", ";", "=>", "();", "</", "def ", "import ", "return ", "const ", "function ", "print(")
 
 
 def time_ago(timestamp: float) -> str:
@@ -41,18 +56,161 @@ def preview(text: str, limit: int = 90) -> str:
     return one_line if len(one_line) <= limit else one_line[: limit - 1] + "…"
 
 
+def plural(n: int, one: str, few: str, many: str) -> str:
+    """1 znak, 2 znaki, 5 znaków — polska odmiana przy liczbach."""
+    if n == 1:
+        return f"{n} {one}"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return f"{n} {few}"
+    return f"{n} {many}"
+
+
+def look_of(item: Item) -> str:
+    """Rodzaj wpisu tylko do wyglądu (ikona, podpis): image, link, code albo text."""
+    if item.kind == "image":
+        return "image"
+    text = item.text.strip()
+    if URL.match(text):
+        return "link"
+    hits = sum(hint in text for hint in CODE_HINTS)
+    lines = [line for line in text.splitlines() if line.strip()]
+    if hits >= 2 or (hits and len(lines) >= 2):
+        return "code"
+    return "text"
+
+
+def describe(item: Item, look: str, size: Optional[tuple[int, int]] = None) -> str:
+    """Podpis pod wpisem: rodzaj · szczegół · kiedy."""
+    when = time_ago(item.last_used)
+    if look == "image":
+        return f"obrazek · {size[0]}×{size[1]} · {when}" if size else f"obrazek · {when}"
+    if look == "link":
+        url = item.text.strip()
+        host = urlparse(url if "://" in url else "http://" + url).netloc
+        return f"link · {host.removeprefix('www.')} · {when}"
+    if look == "code":
+        lines = len([line for line in item.text.splitlines() if line.strip()])
+        return f"kod · {plural(lines, 'linia', 'linie', 'linii')} · {when}"
+    return f"tekst · {plural(len(item.text.strip()), 'znak', 'znaki', 'znaków')} · {when}"
+
+
+def fit(text: str, font_: ctk.CTkFont, width: int) -> str:
+    """Skraca tekst z „…”, żeby zmieścił się w jednej linii o danej szerokości."""
+    if font_.measure(text) <= width:
+        return text
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if font_.measure(text[:mid].rstrip() + "…") <= width:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo].rstrip() + "…"
+
+
+class Pills(ctk.CTkFrame):
+    """Filtry-pigułki jak „Pokaż: Wszystkie 06” na stronie. Aktywny: czerwona poświata z obrysem."""
+
+    def __init__(self, master, values: list[str], command: Callable[[str], None]) -> None:
+        super().__init__(master, fg_color="transparent")
+        self._value = values[0]
+        self._hover: Optional[str] = None
+        self._command = command
+        self._pills: dict[str, tuple[ctk.CTkFrame, ctk.CTkLabel, ctk.CTkLabel]] = {}
+        name_font, count_font = font(13), mono_font(11)
+        for value in values:
+            pill = ctk.CTkFrame(self, corner_radius=15, border_width=1, fg_color=BG, cursor="hand2")
+            name = ctk.CTkLabel(pill, text=value, font=name_font, height=20, cursor="hand2")
+            count = ctk.CTkLabel(pill, text="", font=count_font, height=20, cursor="hand2")
+            name.pack(side="left", padx=(12, 0), pady=5)
+            count.pack(side="left", padx=(6, 12), pady=5)
+            pill.pack(side="left", padx=(0, 4))
+            for widget in (pill, name, count):
+                widget.bind("<Button-1>", lambda _, v=value: self._click(v))
+                widget.bind("<Enter>", lambda _, v=value: self._set_hover(v))
+                widget.bind("<Leave>", lambda _: self._set_hover(None))
+            self._pills[value] = (pill, name, count)
+        self._paint()
+
+    def get(self) -> str:
+        return self._value
+
+    def set(self, value: str) -> None:
+        self._value = value
+        self._paint()
+
+    def set_counts(self, counts: dict[str, int]) -> None:
+        for value, (_, _, count) in self._pills.items():
+            count.configure(text=f"{counts.get(value, 0):02d}")
+
+    def _click(self, value: str) -> None:
+        self.set(value)
+        self._command(value)
+
+    def _set_hover(self, value: Optional[str]) -> None:
+        if value != self._hover:
+            self._hover = value
+            self._paint()
+
+    def _paint(self) -> None:
+        for value, (pill, name, count) in self._pills.items():
+            active, hot = value == self._value, value == self._hover
+            pill.configure(fg_color=RED_SOFT if active else BG,
+                           border_color=RED_LINE if active else LINE_2 if hot else BG)
+            name.configure(text_color=TEXT if active or hot else MUTED)
+            count.configure(text_color=RED if active else DIM)
+
+
+class RowLook:
+    """Wygląd jednego wiersza listy: kolory po najechaniu myszą i ikony przycisków."""
+
+    def __init__(self, row: ctk.CTkFrame, pin: ctk.CTkButton, trash: ctk.CTkButton, item: Item, selected: bool) -> None:
+        self.row, self.pin, self.trash = row, pin, trash
+        self.item, self.selected = item, selected
+        self.hovered = False
+        self.trash_hot = False
+        self.paint()
+
+    def set_hover(self, on: bool) -> None:
+        if on != self.hovered:
+            self.hovered = on
+            if not self.selected:
+                self.row.configure(fg_color=PANEL_2 if on else PANEL)
+            self.paint()
+
+    def set_trash_hot(self, on: bool) -> None:
+        self.trash_hot = on
+        self.paint()
+
+    def paint(self) -> None:
+        # Nieprzypięta pinezka i kosz są ledwo widoczne, dopóki nie najedziesz na wiersz.
+        if self.selected:
+            pin = ("pin-filled", TEXT) if self.item.pinned else ("pin", ON_SELECTED)
+            trash = TEXT if self.trash_hot else ON_SELECTED
+        else:
+            pin = ("pin-filled", RED) if self.item.pinned else ("pin", MUTED if self.hovered else LINE_2)
+            trash = ERROR_TEXT if self.trash_hot else MUTED if self.hovered else LINE_2
+        self.pin.configure(image=icon(*pin))
+        self.trash.configure(image=icon("trash", trash))
+
+
 class App(ctk.CTk):
     def __init__(self, history: History, watcher: ClipboardWatcher, hotkey_label: str = "") -> None:
-        super().__init__()
-        ctk.set_appearance_mode("system")
-        ctk.set_default_color_theme("blue")
+        load_fonts()  # przed utworzeniem okna — inaczej Tk nie zobaczy czcionek ze strony
+        ctk.set_appearance_mode("dark")
+        super().__init__(fg_color=BG)
         self.title("Schowek")
-        self.geometry("520x680")
-        self.minsize(420, 480)
+        self.geometry(f"{WIDTH}x680")
+        self.minsize(460, 520)  # mniej — pigułki filtrów i przyciski by się nie zmieściły
+        if sys.platform == "win32" and APP_ICO.exists():
+            self.iconbitmap(str(APP_ICO))  # zamiast niebieskiej ikony customtkinter
 
         self.history = history
         self.watcher = watcher
-        self._thumbs: dict[str, ctk.CTkImage] = {}
+        self._thumbs: dict[str, tuple[Picture, tuple[int, int]]] = {}
+        self._titles: list[tuple[ctk.CTkLabel, str, ctk.CTkFont, int]] = []
+        self._list_width = 0
+        self._fit_job: Optional[str] = None
         self._search_job: Optional[str] = None
         self._toast_job: Optional[str] = None
         self.hotkey_label = hotkey_label
@@ -73,96 +231,266 @@ class App(ctk.CTk):
     # ---------- wygląd ----------
 
     def _build(self) -> None:
-        header = ctk.CTkFrame(self, fg_color="transparent")
-        header.pack(fill="x", padx=16, pady=(16, 6))
-        ctk.CTkLabel(header, text="📋 Schowek", font=ctk.CTkFont(size=24, weight="bold")).pack(side="left")
-        self.counter = ctk.CTkLabel(header, text="", text_color=("gray35", "gray65"))
-        self.counter.pack(side="right")
-        if self.hotkey_label:
-            ctk.CTkLabel(
-                self, text=f"Pokaż / ukryj z dowolnego miejsca: {self.hotkey_label}",
-                text_color=("gray35", "gray65"), anchor="w",
-            ).pack(fill="x", padx=18)
+        self._fonts = {
+            "title": font(14), "code": mono_font(13), "sub": mono_font(11),
+            "empty": font(22, bold=True), "text": font(13),
+        }
 
-        self.search = ctk.CTkEntry(self, placeholder_text=f"🔍 Szukaj w historii…  ({FIND})", height=36)
-        self.search.pack(fill="x", padx=16, pady=4)
+        # nagłówek marki: ikona + „Schowek.” + status po prawej
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.pack(fill="x", padx=PAD, pady=(20, 0))
+        logo = app_icon(30)
+        if logo is not None:
+            ctk.CTkLabel(header, text="", image=logo, width=30).pack(side="left", padx=(0, 10))
+        ctk.CTkLabel(header, text="Schowek", font=font(28, bold=True), text_color=TEXT).pack(side="left")
+        ctk.CTkLabel(header, text=".", font=font(28, bold=True), text_color=RED).pack(side="left")
+        self.status_text = ctk.CTkLabel(header, text="", font=mono_font(11), text_color=DIM)
+        self.status_text.pack(side="right")
+        self.status_dot = ctk.CTkLabel(header, text="●", font=mono_font(10), text_color=OK, width=12)
+        self.status_dot.pack(side="right", padx=(0, 6))
+        self._paint_status()
+
+        # etykieta sekcji jak na stronie: czerwona kreska, „01 · HISTORIA”, licznik
+        section = ctk.CTkFrame(self, fg_color="transparent")
+        section.pack(fill="x", padx=PAD, pady=(18, 10))
+        ctk.CTkFrame(section, width=32, height=2, corner_radius=0, fg_color=RED).pack(anchor="w", pady=(0, 6))
+        ctk.CTkLabel(section, text="01", font=mono_font(11), text_color=RED, height=16).pack(side="left")
+        ctk.CTkLabel(section, text="·  HISTORIA", font=mono_font(11), text_color=DIM, height=16).pack(
+            side="left", padx=(8, 0))
+        self.counter = ctk.CTkLabel(section, text="", font=mono_font(11), text_color=DIM, height=16)
+        self.counter.pack(side="right")
+
+        # wyszukiwarka: pole panel-2, czerwona lupa, czerwony obrys przy fokusie
+        self.search_box = ctk.CTkFrame(self, fg_color=PANEL_2, border_width=1, border_color=LINE_2, corner_radius=12)
+        self.search_box.pack(fill="x", padx=PAD)
+        ctk.CTkLabel(self.search_box, text="", image=icon("search", RED), width=18).pack(side="left", padx=(14, 2))
+        kbd(self.search_box, FIND, bg=PANEL_2).pack(side="right", padx=(6, 12))
+        self.search = ctk.CTkEntry(
+            self.search_box, placeholder_text="Szukaj w historii…", height=40, border_width=0, corner_radius=0,
+            fg_color=PANEL_2, text_color=TEXT, placeholder_text_color=DIM, font=font(15),
+        )
+        self.search.pack(side="left", fill="x", expand=True, pady=2)
+        entry = getattr(self.search, "_entry", None)  # zaznaczenie i kursor w kolorach strony (nie systemowy niebieski)
+        if entry is not None:
+            entry.configure(selectbackground=RED_LINE, selectforeground=TEXT, insertbackground=RED)
+        self.search.bind("<FocusIn>", lambda _: self.search_box.configure(border_color=RED))
+        self.search.bind("<FocusOut>", lambda _: self.search_box.configure(border_color=LINE_2))
         self.search.bind("<KeyRelease>", self._on_search)
         self.search.bind("<Return>", lambda _: self._copy_first(hide=True))
         self.bind("<Escape>", lambda _: self._on_escape())
         self.bind(f"<{MOD}-f>", lambda _: self.search.focus_set())
 
-        self.filter = ctk.CTkSegmentedButton(self, values=list(FILTERS), command=lambda _: self.refresh())
+        self.filter = Pills(self, list(FILTERS), command=lambda _: self.refresh())
         self.filter.set("Wszystko")
-        self.filter.pack(fill="x", padx=16, pady=6)
+        self.filter.pack(fill="x", padx=PAD, pady=(12, 10))
 
-        self.list = ctk.CTkScrollableFrame(self, corner_radius=12)
-        self.list.pack(fill="both", expand=True, padx=16, pady=4)
-
-        footer = ctk.CTkFrame(self, fg_color="transparent")
-        footer.pack(fill="x", padx=16, pady=(6, 14))
-        self.pause_switch = ctk.CTkSwitch(footer, text="⏸ Wstrzymaj zapisywanie", command=self._toggle_pause)
+        # dół: przełącznik i przyciski, pod nimi stopka ze skrótami (pakowane przed listą — nie znikną)
+        bottom = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
+        bottom.pack(side="bottom", fill="x")
+        actions = ctk.CTkFrame(bottom, fg_color="transparent")
+        actions.pack(fill="x", padx=PAD, pady=(12, 14))
+        self.pause_switch = ctk.CTkSwitch(
+            actions, text="Wstrzymaj zapisywanie", command=self._toggle_pause, font=font(13), text_color=MUTED,
+            fg_color=LINE_2, progress_color=RED, button_color=TEXT, button_hover_color="#ffffff",
+            switch_width=38, switch_height=20,
+        )
         self.pause_switch.pack(side="left")
-        ctk.CTkButton(
-            footer, text="🧹 Wyczyść", width=90, fg_color="transparent", border_width=1,
-            text_color=("gray20", "gray85"), command=self._clear_history,
-        ).pack(side="right")
-        ctk.CTkButton(
-            footer, text="Zakończ", width=80, fg_color="transparent", border_width=1,
-            text_color=("gray20", "gray85"), command=self.quit_app,
-        ).pack(side="right", padx=6)
+        ghost_button(actions, "Wyczyść", self._clear_history, danger=True, width=92).pack(side="right")
+        ghost_button(actions, "Zakończ", self.quit_app, width=92).pack(side="right", padx=8)
 
-        self.toast = ctk.CTkLabel(self, text="", fg_color=("gray20", "gray80"), text_color=("white", "black"),
-                                  corner_radius=8, height=30)
+        ctk.CTkFrame(bottom, height=1, corner_radius=0, fg_color=LINE).pack(fill="x")
+        footer = ctk.CTkFrame(bottom, fg_color=BG_2, corner_radius=0)
+        footer.pack(fill="x")
+        hints = [(ENTER, "kopiuj"), ("Esc", "ukryj")]
+        for i, (key, text) in enumerate(hints):
+            kbd(footer, key).pack(side="left", padx=(PAD if i == 0 else 12, 6), pady=9)
+            ctk.CTkLabel(footer, text=text, font=mono_font(11), text_color=DIM, height=16).pack(side="left")
+        if self.hotkey_label:
+            ctk.CTkLabel(footer, text="pokaż / ukryj", font=mono_font(11), text_color=DIM, height=16).pack(
+                side="right", padx=(6, PAD))
+            kbd(footer, self.hotkey_label).pack(side="right", pady=9)
 
-    def _thumbnail(self, item: Item) -> Optional[ctk.CTkImage]:
+        self.list = ctk.CTkScrollableFrame(
+            self, corner_radius=14, border_width=1, border_color=LINE, fg_color=PANEL,
+            scrollbar_fg_color="transparent", scrollbar_button_color=LINE_2, scrollbar_button_hover_color=DIM,
+        )
+        self.list.pack(fill="both", expand=True, padx=PAD)
+        self.list.bind("<Configure>", self._on_list_resize, add="+")
+
+        self.toast = ctk.CTkLabel(self, text="", fg_color=TEXT, text_color=ON_RED, bg_color=PANEL,
+                                  corner_radius=16, height=32, font=font(13, bold=True))
+        self._bottom = bottom
+
+    def _paint_status(self) -> None:
+        paused = self.watcher.paused
+        self.status_dot.configure(text_color=RED if paused else OK)
+        self.status_text.configure(text="WSTRZYMANE" if paused else "DZIAŁA")
+
+    def _thumbnail(self, item: Item) -> Optional[tuple[Picture, tuple[int, int]]]:
         if item.image_path is None or not item.image_path.exists():
             return None
         if item.hash not in self._thumbs:
             with Image.open(item.image_path) as image:
-                image.thumbnail((THUMB * 2, THUMB))
-                self._thumbs[item.hash] = ctk.CTkImage(image.copy(), size=image.size)
+                size = image.size
+                image.thumbnail((THUMB_W * 2, THUMB_H * 2))  # 2× — ostrzej przy skalowaniu ekranu
+                shown = (max(1, image.width // 2), max(1, image.height // 2))
+                self._thumbs[item.hash] = (Picture(rounded(image, 12), shown), size)
         return self._thumbs[item.hash]
 
-    def _row(self, item: Item) -> None:
-        row = ctk.CTkFrame(self.list, corner_radius=10, cursor="hand2")
-        row.pack(fill="x", pady=3, padx=2)
+    def _row(self, item: Item, selected: bool) -> None:
+        """Wiersz listy. Pierwszy (ten, który skopiuje Enter) jest czerwony — jak na stronie."""
+        look = look_of(item)
+        row = ctk.CTkFrame(self.list, corner_radius=12, fg_color=RED if selected else PANEL, cursor="hand2")
+        row.pack(fill="x", pady=1)
+        row.grid_columnconfigure(1, weight=1)
 
-        if item.kind == "image":
-            thumb = self._thumbnail(item)
-            body = ctk.CTkLabel(row, text="" if thumb else "🖼️ obrazek", image=thumb, anchor="w")
+        if selected:
+            square_bg, icon_color = RED_2, TEXT
+        elif item.pinned:
+            square_bg, icon_color = RED_SOFT, RED
         else:
-            body = ctk.CTkLabel(row, text=preview(item.text), anchor="w", justify="left", wraplength=320)
-        body.pack(side="left", fill="x", expand=True, padx=(12, 6), pady=8)
+            square_bg, icon_color = ICON_BG, MUTED
+        square = ctk.CTkLabel(row, text="", image=icon(look, icon_color), width=36, height=36,
+                              corner_radius=9, fg_color=square_bg)
+        # przy obrazku ikona równa do góry miniatury, przy tekście — do środka wiersza
+        square.grid(row=0, column=0, rowspan=2, padx=(10, 12), pady=10, sticky="n" if look == "image" else "")
 
-        ctk.CTkButton(
-            row, text="🗑", width=30, height=28, fg_color="transparent", hover_color=("gray75", "gray30"),
-            text_color=("gray30", "gray70"), command=lambda: self._delete(item),
-        ).pack(side="right", padx=(0, 8))
-        ctk.CTkButton(
-            row, text="📌", width=30, height=28,
-            fg_color=PIN_ON if item.pinned else "transparent", hover_color=("gray75", "gray30"),
-            command=lambda: self._toggle_pin(item),
-        ).pack(side="right", padx=2)
-        ctk.CTkLabel(row, text=time_ago(item.last_used), text_color=("gray45", "gray55"),
-                     font=ctk.CTkFont(size=11)).pack(side="right", padx=6)
+        reserved = 10 + 36 + 12 + 2 + 30 + 4 + 30 + 10 + 8  # ikona, przyciski i odstępy
+        thumb = self._thumbnail(item) if look == "image" else None
+        if look == "image":
+            body = ctk.CTkLabel(row, text="" if thumb else "obrazek", image=thumb[0] if thumb else None,
+                                font=self._fonts["title"], text_color=TEXT, anchor="w")
+            body.grid(row=0, column=1, sticky="w", pady=(10, 0))
+        else:
+            title_font = self._fonts["code"] if look == "code" else self._fonts["title"]
+            body = ctk.CTkLabel(row, text="", font=title_font, text_color=TEXT, anchor="w", height=20)
+            body.grid(row=0, column=1, sticky="ew", pady=(10, 0))
+            if selected:
+                reserved += self._fonts["sub"].measure(f"{ENTER} kopiuj") + 12
+            self._titles.append((body, preview(item.text), title_font, reserved))
+        sub = ctk.CTkLabel(row, text=describe(item, look, thumb[1] if thumb else None), font=self._fonts["sub"],
+                           text_color=ON_SELECTED if selected else DIM, anchor="w", height=16)
+        sub.grid(row=1, column=1, sticky="w", pady=(1, 10))
+        self._titles.append((sub, sub.cget("text"), self._fonts["sub"], reserved))
+        clickable = [row, square, body, sub]
 
-        for widget in (row, body):
+        if selected:
+            hint = ctk.CTkLabel(row, text=f"{ENTER} kopiuj", font=self._fonts["sub"], text_color=ON_SELECTED)
+            hint.grid(row=0, column=2, rowspan=2, padx=(8, 4))
+            clickable.append(hint)
+
+        pinned_here = item.pinned and not selected
+        pin = ctk.CTkButton(
+            row, text="", width=30, height=30, corner_radius=8, command=lambda: self._toggle_pin(item),
+            fg_color=RED_SOFT if pinned_here else RED_2 if item.pinned else "transparent",
+            border_width=1 if pinned_here else 0, border_color=RED_LINE,
+            hover_color=RED_2 if selected else "#33090f" if item.pinned else LINE_2,
+        )
+        pin.grid(row=0, column=3, rowspan=2, padx=2)
+        trash = ctk.CTkButton(
+            row, text="", width=30, height=30, corner_radius=8, command=lambda: self._delete(item),
+            fg_color="transparent", hover_color=RED_2 if selected else RED_SOFT,
+        )
+        trash.grid(row=0, column=4, rowspan=2, padx=(2, 10))
+
+        state = RowLook(row, pin, trash, item, selected)
+        trash.bind("<Enter>", lambda _: state.set_trash_hot(True))
+        trash.bind("<Leave>", lambda _: state.set_trash_hot(False))
+        for widget in clickable + [pin, trash]:
+            widget.bind("<Enter>", lambda _: state.set_hover(True))
+            widget.bind("<Leave>", lambda _: self.after(15, self._check_hover, state))
+        for widget in clickable:
             widget.bind("<Button-1>", lambda _: self._copy(item))
+
+    def _check_hover(self, state: RowLook) -> None:
+        """<Leave> przychodzi też przy przejściu na element wewnątrz wiersza — sprawdzamy, gdzie jest mysz."""
+        try:
+            if not state.row.winfo_exists():
+                return
+            under = self.winfo_containing(*self.winfo_pointerxy())
+        except (KeyError, tkinter.TclError):
+            under = None
+        path = str(state.row)
+        state.set_hover(under is not None and (str(under) == path or str(under).startswith(path + ".")))
+
+    def _empty_state(self) -> None:
+        query = self.search.get().strip()
+        name = self.filter.get()
+        if query:
+            short = query if len(query) <= 24 else query[:23] + "…"
+            look, title, text = "search", "Nic nie znaleziono", f"Brak wpisów z „{short}”. Esc czyści wyszukiwanie."
+        elif name == "Przypięte":
+            look, title, text = "pin", "Nic nie przypięto", "Kliknij pinezkę przy wpisie — zostanie na górze listy."
+        elif name == "Obrazki":
+            look, title, text = "image", "Brak obrazków", "Zrób zrzut ekranu albo skopiuj obrazek, a pojawi się tutaj."
+        else:
+            look, title, text = "clipboard", "Tu będzie historia", f"Skopiuj coś ({COPY}), a pojawi się tutaj."
+        box = ctk.CTkFrame(self.list, fg_color="transparent")
+        box.pack(fill="x", pady=(72, 24))
+        ctk.CTkLabel(box, text="", image=icon(look, DIM, 48)).pack()
+        heading = ctk.CTkFrame(box, fg_color="transparent")
+        heading.pack(pady=(14, 4))
+        ctk.CTkLabel(heading, text=title, font=self._fonts["empty"], text_color=TEXT).pack(side="left")
+        ctk.CTkLabel(heading, text=".", font=self._fonts["empty"], text_color=RED).pack(side="left")
+        ctk.CTkLabel(box, text=text, font=self._fonts["text"], text_color=MUTED, wraplength=300).pack()
 
     def refresh(self) -> None:
         for child in self.list.winfo_children():
             child.destroy()
+        self._titles = []
         items = self.history.search(self.search.get().strip(), **FILTERS[self.filter.get()])
-        for item in items:
-            self._row(item)
+        for index, item in enumerate(items):
+            self._row(item, selected=index == 0)
         if not items:
-            text = "Nic nie znaleziono." if self.search.get().strip() else "Skopiuj coś (⌘C), a pojawi się tutaj."
-            ctk.CTkLabel(self.list, text=text, text_color=("gray40", "gray60")).pack(pady=30)
-        self.counter.configure(text=f"{self.history.count()}/{self.history.limit}")
+            self._empty_state()
+        self._fit_titles()
+        self.after_idle(self._update_scrollbar)
+        self.counter.configure(text=f"{self.history.count()} / {self.history.limit}")
+        self.filter.set_counts({name: len(self.history.search(**args)) for name, args in FILTERS.items()})
+
+    def _update_scrollbar(self) -> None:
+        """Pasek przewijania widać tylko, gdy lista się nie mieści (pełny pasek na krótkiej liście wygląda jak błąd).
+
+        Nie chowamy go (grid_remove), tylko barwimy na kolor tła — układ wierszy się wtedy nie przesuwa.
+        """
+        bar, canvas = getattr(self.list, "_scrollbar", None), getattr(self.list, "_parent_canvas", None)
+        if bar is None or canvas is None:
+            return
+        try:
+            self.update_idletasks()
+            fits = tuple(round(v, 3) for v in canvas.yview()) == (0.0, 1.0)
+            bar.configure(button_color=PANEL if fits else LINE_2, button_hover_color=PANEL if fits else DIM)
+        except tkinter.TclError:
+            pass
+
+    def _available_width(self) -> int:
+        """Szerokość wnętrza listy w pikselach bez skalowania ekranu (w tych jednostkach mierzą czcionki)."""
+        scaling = ctk.ScalingTracker.get_widget_scaling(self)
+        width = self.list.winfo_width() / scaling
+        if width <= 1:  # okno jeszcze niewidoczne — szacujemy z domyślnej szerokości
+            width = WIDTH - 2 * PAD - 2 * 15 - 16
+        return int(width)
+
+    def _fit_titles(self) -> None:
+        width = self._available_width()
+        for label, text, title_font, reserved in self._titles:
+            try:
+                label.configure(text=fit(text, title_font, max(60, width - reserved)))
+            except tkinter.TclError:  # wiersz już usunięty
+                pass
+
+    def _on_list_resize(self, event) -> None:
+        if event.width != self._list_width:
+            self._list_width = event.width
+            if self._fit_job:
+                self.after_cancel(self._fit_job)
+            self._fit_job = self.after(50, self._fit_titles)
+        self.after_idle(self._update_scrollbar)
 
     def _show_toast(self, text: str) -> None:
-        self.toast.configure(text=f"  {text}  ")
-        self.toast.place(relx=0.5, rely=0.93, anchor="center")
+        self.toast.configure(text=f"   {text}   ")
+        self.toast.place(relx=0.5, rely=1.0, y=-(self._bottom.winfo_height() + 14), anchor="s")
+        self.toast.lift()
         if self._toast_job:
             self.after_cancel(self._toast_job)
         self._toast_job = self.after(1400, self.toast.place_forget)
@@ -196,7 +524,7 @@ class App(ctk.CTk):
             return
         self.history.touch(item.id)
         self.refresh()
-        self._show_toast(f"✅ Skopiowano — wklej {PASTE}")
+        self._show_toast(f"Skopiowano — wklej {PASTE}")
 
     def _copy_first(self, hide: bool = False) -> None:
         """Enter w wyszukiwarce: kopiuje pierwszy wynik i chowa okno — od razu możesz wkleić."""
@@ -224,7 +552,8 @@ class App(ctk.CTk):
     def _toggle_pause(self) -> None:
         paused = bool(self.pause_switch.get())
         self.watcher.pause(paused)
-        self._show_toast("⏸ Zapisywanie wstrzymane" if paused else "▶️ Zapisuję dalej")
+        self._paint_status()
+        self._show_toast("Zapisywanie wstrzymane" if paused else "Zapisuję dalej")
 
     def _on_search(self, event) -> None:
         if event.keysym in ("Return", "Escape"):

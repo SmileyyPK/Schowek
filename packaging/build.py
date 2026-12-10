@@ -25,7 +25,9 @@ ENTRY = "packaging/entry.py"
 BUNDLE_ID = "pl.smileyy.schowek"
 WINDOWED = True          # False = program konsolowy (okno terminala)
 MENU_BAR_APP = False      # macOS: bez ikony w Docku, tylko w pasku menu
-EXTRA_ARGS = ['--collect-data', 'customtkinter']
+EXTRA_ARGS = ['--collect-data', 'customtkinter',
+              # czcionki ze strony (Space Grotesk, JetBrains Mono) i ikona do okna
+              '--add-data', f"{Path(__file__).resolve().parent.parent / 'schowek' / 'assets'}{os.pathsep}schowek/assets"]
 MAC_ARGS = []
 WIN_ARGS = []
 MAC_PLIST = {}

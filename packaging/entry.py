@@ -14,7 +14,13 @@ if os.environ.get("SMOKE_TEST"):  # CI: czy spakowana aplikacja ma wszystkie mod
     import schowek.clipboard  # noqa: F401
     import schowek.hotkey  # noqa: F401
 
+    from schowek.tk_fonts import FONT_DIR
+
     print("Tcl/Tk", tkinter.Tcl().eval("info patchlevel"))
+    fonts = sorted(f.name for f in FONT_DIR.glob("*.ttf"))
+    print("Czcionki:", ", ".join(fonts))
+    if not fonts:
+        sys.exit(f"Brak czcionek w {FONT_DIR}")
     sys.exit(0)
 
 run()
