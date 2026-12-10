@@ -63,6 +63,7 @@ komputera, a hasła z menedżerów haseł nie są zapisywane.
 | 📌 | **Ulubione** | Przypięte wpisy są zawsze na górze, nie liczą się do limitu i przetrwają czyszczenie. |
 | 🗂️ | **Filtry** | Wszystko · Tekst · Obrazki · Przypięte. |
 | ⏸️ | **Wstrzymaj zapisywanie** | Przełącznik na czas, gdy kopiujesz coś, czego nie chcesz w historii. |
+| 🚀 | **Start przy logowaniu** | Jeden przełącznik pod listą. Po zalogowaniu Schowek rusza w tle, bez otwierania okna. |
 | 💾 | **Pamięć między uruchomieniami** | Historia w SQLite w `~/.schowek/`. |
 | 🔔 | **Powiadomienie o aktualizacji** | Przy starcie i raz na dobę pyta GitHuba o nowe wydanie. Gdy jest, nad listą pojawia się pasek z przyciskiem **Pobierz**. Kliknij numer wersji w stopce, by sprawdzić od razu. |
 | 🌑 | **Czarno-czerwony wygląd** | Jak na stronie [smileyypk.github.io](https://smileyypk.github.io). |
@@ -89,6 +90,8 @@ i na stronie [smileyypk.github.io](https://smileyypk.github.io):
 2. **Okno z historią** pojawi się od razu. Skopiuj cokolwiek, a wpis pojawi się na górze listy.
 3. **Zamknięcie okna tylko je chowa.** Schowek dalej zapisuje historię w tle. Wywołasz go skrótem
    ⌃⌘V / Ctrl+Alt+V. Żeby go wyłączyć, kliknij **Zakończ** albo naciśnij ⌘Q / Ctrl+Q.
+4. **Start razem z systemem.** Włącz przełącznik **Uruchamiaj przy logowaniu** pod listą. Po zalogowaniu
+   Schowek zapisuje historię od pierwszej chwili, a okno czeka schowane pod skrótem.
 
 > Schowek nie potrzebuje żadnych zgód: skrót działa na Macu bez uprawnień „Dostępność”.
 
@@ -128,6 +131,13 @@ i na stronie [smileyypk.github.io](https://smileyypk.github.io):
 
 **macOS: „aplikacja jest uszkodzona” albo nie chce się otworzyć**
 - Usuń atrybut kwarantanny: `xattr -dr com.apple.quarantine /Applications/Schowek.app`.
+
+**Nie startuje po zalogowaniu**
+- Przenieś aplikację tam, gdzie ma zostać (np. do **Aplikacji**), i uruchom ją raz ręcznie: Schowek sam
+  poprawi zapisaną ścieżkę.
+- macOS: w **Ustawieniach systemowych → Ogólne → Rzeczy otwierane podczas logowania** sprawdź, czy Schowek
+  nie jest wyłączony w sekcji „Pozwól w tle”.
+- Windows: przełącznik działa tylko w wersji `.exe`. Sprawdź też **Menedżer zadań → Aplikacje autostartu**.
 
 ## Budowanie ze źródeł
 
@@ -179,6 +189,7 @@ schowek/
 │   └── _windows.py   // RegisterHotKey + pętla komunikatów (ctypes)
 ├── watcher.py        // wątek nasłuchujący
 ├── updates.py        // sprawdzanie aktualizacji (GitHub Releases)
+├── autostart.py      // start przy logowaniu: LaunchAgent (macOS), klucz Run (Windows)
 └── history.py        // historia w SQLite: limit, przypinanie, wyszukiwanie
 ```
 
@@ -214,6 +225,11 @@ aplikacjach. Duplikaty rozpoznaje po skrócie SHA-256.
 wersji z tagiem, z którego zbudowano aplikację, i wybiera plik dla Twojego systemu. Wersje uruchamiane ze źródeł
 nie sprawdzają aktualizacji same, tylko po kliknięciu numeru wersji.
 
+**Start przy logowaniu.** Na macOS `autostart.py` zapisuje agenta `~/Library/LaunchAgents/pl.smileyy.schowek.plist`,
+który otwiera aplikację z opcją `--hidden`. Na Windowsie wpisuje ścieżkę do `.exe` z tą samą opcją do klucza
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Żadne nie wymaga uprawnień administratora. Przy każdym starcie
+Schowek sprawdza, czy zapisana ścieżka wciąż jest aktualna.
+
 **Bez pętli.** Gdy kopiujesz wpis z historii, wątek nasłuchujący wie, że to on zmienił schowek, i nie zapisuje
 tego jako nowej rzeczy.
 
@@ -229,7 +245,7 @@ git push --tags
 
 ## Odinstalowanie
 
-1. Kliknij **Zakończ** (albo ⌘Q / Ctrl+Q).
+1. Wyłącz **Uruchamiaj przy logowaniu**, potem kliknij **Zakończ** (albo ⌘Q / Ctrl+Q).
 2. Usuń `Schowek.app` z **Aplikacji** albo plik `Schowek-Windows.exe`.
 3. Usuń historię: folder `~/.schowek` (na Windowsie `%USERPROFILE%\.schowek`).
 
