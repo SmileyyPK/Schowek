@@ -67,7 +67,7 @@ class MacAutostartTest(unittest.TestCase):
         exe = "/Applications/Schowek.app/Contents/MacOS/Schowek"
         with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(sys, "executable", exe):
             self.assertEqual(autostart.command(),
-                             ["/usr/bin/open", "-a", "/Applications/Schowek.app", "--args", autostart.HIDDEN])
+                             ["/usr/bin/open", "-a", str(Path(exe).resolve().parents[2]), "--args", autostart.HIDDEN])
 
     def test_refresh_fixes_moved_app(self) -> None:
         autostart.agent_path().parent.mkdir(parents=True)
