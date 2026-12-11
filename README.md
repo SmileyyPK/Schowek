@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SmileyyPK/schowek/releases/latest"><img src="https://img.shields.io/github/v/release/SmileyyPK/schowek?label=release&color=ff2a3d" alt="Latest release"></a>
+  <a href="https://github.com/SmileyyPK/Schowek/releases/latest"><img src="https://img.shields.io/github/v/release/SmileyyPK/Schowek?label=release&color=ff2a3d" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-111?logo=apple" alt="macOS">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/SQLite-history-003B57?logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/language-English%20%7C%20Polski-ff2a3d" alt="English and Polish">
   <img src="https://img.shields.io/badge/internet-not%20needed-2ea043" alt="Works offline">
-  <a href="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml"><img src="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/SmileyyPK/Schowek/actions/workflows/tests.yml"><img src="https://github.com/SmileyyPK/Schowek/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
@@ -73,14 +73,14 @@ leaves your computer, and passwords from password managers are not saved.
 
 ## 📥 Download
 
-Ready-made builds, no Python needed, are in [Releases](https://github.com/SmileyyPK/schowek/releases/latest)
+Ready-made builds, no Python needed, are in [Releases](https://github.com/SmileyyPK/Schowek/releases/latest)
 and on [smileyypk.github.io](https://smileyypk.github.io):
 
 | System | File |
 |---|---|
-| macOS – Apple Silicon (M1 and newer) | [Schowek-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-AppleSilicon.zip) |
-| macOS – Intel | [Schowek-macOS-Intel.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-Intel.zip) |
-| Windows 10 and 11 | [Schowek-Windows.exe](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-Windows.exe) |
+| macOS – Apple Silicon (M1 and newer) | [Schowek-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/Schowek/releases/latest/download/Schowek-macOS-AppleSilicon.zip) |
+| macOS – Intel | [Schowek-macOS-Intel.zip](https://github.com/SmileyyPK/Schowek/releases/latest/download/Schowek-macOS-Intel.zip) |
+| Windows 10 and 11 | [Schowek-Windows.exe](https://github.com/SmileyyPK/Schowek/releases/latest/download/Schowek-Windows.exe) |
 
 **macOS:** unzip and drag `Schowek.app` to **Applications**. **Windows:** run `Schowek-Windows.exe`
 (a single file, no installer).
@@ -162,8 +162,8 @@ Everything is below the list, no separate settings window:
 **macOS:** Python 3.10+ with Tk (`brew install python-tk@3.12`):
 
 ```bash
-git clone https://github.com/SmileyyPK/schowek.git
-cd schowek
+git clone https://github.com/SmileyyPK/Schowek.git
+cd Schowek
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m schowek
@@ -172,8 +172,8 @@ python -m schowek
 **Windows:** Python 3.10+ from [python.org](https://www.python.org/downloads/) (Tk is included):
 
 ```powershell
-git clone https://github.com/SmileyyPK/schowek.git
-cd schowek
+git clone https://github.com/SmileyyPK/Schowek.git
+cd Schowek
 py -3.12 -m venv .venv; .venv\Scripts\activate
 pip install -r requirements.txt
 python -m schowek
