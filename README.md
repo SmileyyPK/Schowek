@@ -1,147 +1,165 @@
 <p align="center">
-  <img src="assets/icon.svg" width="128" height="128" alt="Ikona Schowka">
+  <img src="assets/icon.svg" width="128" height="128" alt="Schowek icon">
 </p>
 
 <h1 align="center">Schowek</h1>
 
 <p align="center">
-  <b>Menedżer schowka z historią na macOS i Windows.</b><br>
-  Pamięta ostatnie 100 skopiowanych rzeczy (tekst i obrazki), pozwala w nich szukać i wywołać się skrótem z dowolnego miejsca.
+  <b>A clipboard manager with history for macOS and Windows.</b><br>
+  Remembers the last 100 things you copied (text and images), lets you search them and pops up with a shortcut from anywhere.
 </p>
 
 <p align="center">
-  <a href="https://github.com/SmileyyPK/schowek/releases/latest"><img src="https://img.shields.io/github/v/release/SmileyyPK/schowek?label=wydanie&color=ff2a3d" alt="Najnowsze wydanie"></a>
+  <a href="https://github.com/SmileyyPK/schowek/releases/latest"><img src="https://img.shields.io/github/v/release/SmileyyPK/schowek?label=release&color=ff2a3d" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-111?logo=apple" alt="macOS">
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Windows 10 i 11">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/SQLite-historia-003B57?logo=sqlite&logoColor=white" alt="SQLite">
-  <img src="https://img.shields.io/badge/internet-niepotrzebny-2ea043" alt="Działa offline">
-  <a href="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml"><img src="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml/badge.svg" alt="Testy"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licencja-MIT-blue" alt="Licencja MIT"></a>
+  <img src="https://img.shields.io/badge/SQLite-history-003B57?logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/language-English%20%7C%20Polski-ff2a3d" alt="English and Polish">
+  <img src="https://img.shields.io/badge/internet-not%20needed-2ea043" alt="Works offline">
+  <a href="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml"><img src="https://github.com/SmileyyPK/schowek/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://smileyypk.github.io/"><b>smileyypk.github.io</b></a> · wszystkie moje aplikacje w jednym miejscu
+  <a href="https://smileyypk.github.io/"><b>smileyypk.github.io</b></a> · all my apps in one place
 </p>
 
 ---
 
-## W skrócie
+## At a glance
 
-| macOS | Windows | Co się dzieje |
+| macOS | Windows | What happens |
 |:---:|:---:|---|
-| **⌃⌘V** | **Ctrl+Alt+V** | Okno z historią schowka **pokazuje się i chowa** z dowolnego programu. |
-| wpisz | wpisz | Lista **filtruje się w trakcie pisania**, bez względu na wielkość liter i polskie znaki. |
-| **Enter** | **Enter** | Pierwszy wynik wraca do schowka, a okno się chowa. Od razu wklejasz. |
+| **⌃⌘V** | **Ctrl+Alt+V** | The clipboard history window **shows and hides** from any app. |
+| type | type | The list **filters as you type**, ignoring letter case (also for accented letters like `Ż`/`ż`). |
+| **Enter** | **Enter** | The first result goes back to the clipboard and the window hides. Paste right away. |
 
-Najszybszy sposób: **skrót → kilka liter → Enter → wklej**. Schowek działa w tle, historia nie opuszcza
-komputera, a hasła z menedżerów haseł nie są zapisywane.
+The fastest way: **shortcut → a few letters → Enter → paste**. Schowek runs in the background, the history never
+leaves your computer, and passwords from password managers are not saved.
 
-## Spis treści
+## Contents
 
-- [Funkcje](#funkcje)
-- [Pobierz](#-pobierz)
-- [Pierwsze uruchomienie](#pierwsze-uruchomienie)
-- [Skróty klawiszowe](#skróty-klawiszowe)
-- [Prywatność i bezpieczeństwo](#prywatność-i-bezpieczeństwo)
-- [Rozwiązywanie problemów](#rozwiązywanie-problemów)
-- [Budowanie ze źródeł](#budowanie-ze-źródeł)
-- [Jak to działa (architektura)](#jak-to-działa-architektura)
-- [Wydawanie nowej wersji](#wydawanie-nowej-wersji)
-- [Odinstalowanie](#odinstalowanie)
-- [Licencja](#licencja)
+- [Features](#-features)
+- [Download](#-download)
+- [First launch](#first-launch)
+- [How to use](#how-to-use)
+- [Settings](#settings)
+- [Privacy](#privacy)
+- [Troubleshooting](#troubleshooting)
+- [Build from source](#build-from-source)
+- [Architecture](#architecture)
+- [Releasing a new version](#releasing-a-new-version)
+- [Uninstall](#uninstall)
+- [License](#license)
 
-## Funkcje
+## ✨ Features
 
-| | Funkcja | Opis |
+| | Feature | Description |
 |---|---|---|
-| 👂 | **Nasłuch w tle** | Osobny wątek wyłapuje każde kopiowanie w dowolnej aplikacji. |
-| ⌨️ | **Skrót globalny** | ⌃⌘V (macOS) i Ctrl+Alt+V (Windows) pokazują i chowają okno, bez proszenia o uprawnienia. |
-| 🖼️ | **Tekst i obrazki** | Zrzuty ekranu, zdjęcia z przeglądarki, grafiki (PNG, TIFF, BMP) z miniaturkami. Tekst z Worda czy Excela zostaje tekstem. |
-| 🕘 | **Historia 100 wpisów** | Najnowsze na górze. Duplikaty nie zaśmiecają listy, tylko wskakują na początek. |
-| 🔍 | **Wyszukiwanie na żywo** | Filtruje w trakcie pisania, bez względu na wielkość liter, także `Ż` i `ż`. |
-| 📌 | **Ulubione** | Przypięte wpisy są zawsze na górze, nie liczą się do limitu i przetrwają czyszczenie. |
-| 🗂️ | **Filtry** | Wszystko · Tekst · Obrazki · Przypięte. |
-| ⏸️ | **Wstrzymaj zapisywanie** | Przełącznik na czas, gdy kopiujesz coś, czego nie chcesz w historii. |
-| 🚀 | **Start przy logowaniu** | Jeden przełącznik pod listą. Po zalogowaniu Schowek rusza w tle, bez otwierania okna. |
-| 💾 | **Pamięć między uruchomieniami** | Historia w SQLite w `~/.schowek/`. |
-| 🔔 | **Powiadomienie o aktualizacji** | Przy starcie i raz na dobę pyta GitHuba o nowe wydanie. Gdy jest, nad listą pojawia się pasek z przyciskiem **Pobierz**. Kliknij numer wersji w stopce, by sprawdzić od razu. |
-| 🌑 | **Czarno-czerwony wygląd** | Jak na stronie [smileyypk.github.io](https://smileyypk.github.io). |
+| 👂 | **Listens in the background** | A separate thread catches every copy in any app. |
+| ⌨️ | **Global shortcut** | ⌃⌘V (macOS) and Ctrl+Alt+V (Windows) show and hide the window, no permissions needed. |
+| 🖼️ | **Text and images** | Screenshots, pictures from the browser, graphics (PNG, TIFF, BMP) with thumbnails. Text from Word or Excel stays text. |
+| 🕘 | **100-item history** | Newest on top. Duplicates don't clutter the list, they just jump to the top. |
+| 🔍 | **Live search** | Filters as you type, ignoring letter case, including `Ż` and `ż`. |
+| 📌 | **Pinned items** | Pinned items always stay on top, don't count towards the limit and survive clearing. |
+| 🗂️ | **Filters** | All · Text · Images · Pinned. |
+| ⏸️ | **Pause saving** | A switch for when you copy something you don't want in the history. |
+| 🚀 | **Open at login** | One switch below the list. After login Schowek starts in the background without opening the window. |
+| 💾 | **Remembers between runs** | History in SQLite in `~/.schowek/`. |
+| 🌍 | **English or Polish** | English by default. Switch to Polski under the list; the window changes language instantly and remembers the choice. |
+| 🔔 | **Update notice** | Asks GitHub for a new release at startup and once a day. If there is one, a bar with a **Download** button appears above the list. Click the version number in the footer to check right away. |
+| 🌑 | **Black-and-red look** | Same as the [smileyypk.github.io](https://smileyypk.github.io) website. |
 
-## 📥 Pobierz
+## 📥 Download
 
-Gotowe wersje, bez instalowania Pythona, są w [Releases](https://github.com/SmileyyPK/schowek/releases/latest)
-i na stronie [smileyypk.github.io](https://smileyypk.github.io):
+Ready-made builds, no Python needed, are in [Releases](https://github.com/SmileyyPK/schowek/releases/latest)
+and on [smileyypk.github.io](https://smileyypk.github.io):
 
-| System | Plik |
+| System | File |
 |---|---|
-| macOS – Apple Silicon (M1 i nowsze) | [Schowek-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-AppleSilicon.zip) |
+| macOS – Apple Silicon (M1 and newer) | [Schowek-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-AppleSilicon.zip) |
 | macOS – Intel | [Schowek-macOS-Intel.zip](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-macOS-Intel.zip) |
-| Windows 10 i 11 | [Schowek-Windows.exe](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-Windows.exe) |
+| Windows 10 and 11 | [Schowek-Windows.exe](https://github.com/SmileyyPK/schowek/releases/latest/download/Schowek-Windows.exe) |
 
-**macOS:** rozpakuj i przeciągnij `Schowek.app` do **Aplikacji**. **Windows:** uruchom `Schowek-Windows.exe`
-(jeden plik, bez instalatora).
+**macOS:** unzip and drag `Schowek.app` to **Applications**. **Windows:** run `Schowek-Windows.exe`
+(a single file, no installer).
 
-## Pierwsze uruchomienie
+## First launch
 
-1. **Ostrzeżenie systemu.** Aplikacja nie jest podpisana płatnym certyfikatem, więc za pierwszym razem:
-   na macOS **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**, na Windowsie
-   **Więcej informacji → Uruchom mimo to**.
-2. **Okno z historią** pojawi się od razu. Skopiuj cokolwiek, a wpis pojawi się na górze listy.
-3. **Zamknięcie okna tylko je chowa.** Schowek dalej zapisuje historię w tle. Wywołasz go skrótem
-   ⌃⌘V / Ctrl+Alt+V. Żeby go wyłączyć, kliknij **Zakończ** albo naciśnij ⌘Q / Ctrl+Q.
-4. **Start razem z systemem.** Włącz przełącznik **Uruchamiaj przy logowaniu** pod listą. Po zalogowaniu
-   Schowek zapisuje historię od pierwszej chwili, a okno czeka schowane pod skrótem.
+1. **System warning.** The app is not signed with a paid certificate, so the first time:
+   on macOS go to **System Settings → Privacy & Security → Open Anyway**, on Windows click
+   **More info → Run anyway**.
+2. **The history window** shows up right away. Copy anything and it appears at the top of the list.
+3. **Closing the window only hides it.** Schowek keeps saving history in the background. Bring it back with
+   ⌃⌘V / Ctrl+Alt+V. To quit, click **Quit** or press ⌘Q / Ctrl+Q.
+4. **Start with the system.** Turn on **Open at login** below the list. After login Schowek saves history
+   from the first moment, and the window waits hidden behind the shortcut.
 
-> Schowek nie potrzebuje żadnych zgód: skrót działa na Macu bez uprawnień „Dostępność”.
+> Schowek needs no permissions: on the Mac the shortcut works without “Accessibility” access.
 
-## Skróty klawiszowe
+## How to use
 
-| macOS | Windows | Akcja |
+Press the shortcut, type a few letters and press **Enter**: the first result is copied and the window hides,
+so you can paste straight away. Click any entry to copy it, the pin to keep it on top, the bin to delete it.
+The pills above the list switch between **All**, **Text**, **Images** and **Pinned**.
+
+| macOS | Windows | Action |
 |---|---|---|
-| `⌃⌘V` | `Ctrl+Alt+V` | pokaż / ukryj okno z dowolnego programu |
-| klik | klik | skopiuj wpis z powrotem do schowka |
-| `Enter` | `Enter` | skopiuj pierwszy wynik i schowaj okno |
-| `⌘F` | `Ctrl+F` | przejdź do wyszukiwarki |
-| `Esc` | `Esc` | wyczyść wyszukiwanie, a za drugim razem schowaj okno |
-| `⌘Q` | `Ctrl+Q` | zakończ program |
+| `⌃⌘V` | `Ctrl+Alt+V` | show / hide the window from any app |
+| click | click | copy the entry back to the clipboard |
+| `Enter` | `Enter` | copy the first result and hide the window |
+| `⌘F` | `Ctrl+F` | jump to the search box |
+| `Esc` | `Esc` | clear the search, press again to hide the window |
+| `⌘Q` | `Ctrl+Q` | quit |
 
-## Prywatność i bezpieczeństwo
+## Settings
 
-- 🌐 **Historia nie opuszcza komputera.** Jedyne połączenie to sprawdzenie aktualizacji: jedno zapytanie
-  do `api.github.com` o najnowsze wydanie, bez żadnych Twoich danych. Bez internetu Schowek działa normalnie.
-  Automatyczne sprawdzanie wyłączysz zmienną środowiskową `SMILEYY_NO_UPDATE_CHECK=1`.
-- 🔐 **Hasła są pomijane.** Menedżery haseł oznaczają hasła specjalnym typem
+Everything is below the list, no separate settings window:
+
+| Setting | What it does |
+|---|---|
+| **Pause saving** | Stops saving new copies until you turn it off. The header shows **PAUSED**. |
+| **Open at login** | Starts Schowek hidden in the background after login (on Windows only in the `.exe` build). |
+| **Language: English / Polski** | Interface language. English by default; the window rebuilds in the new language right away. Saved in `~/.schowek/settings.json`. |
+| **Clear** | Deletes the history (pinned items stay). |
+
+## Privacy
+
+- 🌐 **The history never leaves your computer.** The only connection is the update check: one request
+  to `api.github.com` for the latest release, with none of your data. Without internet Schowek works normally.
+  Turn off automatic checks with the environment variable `SMILEYY_NO_UPDATE_CHECK=1`.
+- 🔐 **Passwords are skipped.** Password managers mark passwords with a special type
   (macOS: `org.nspasteboard.ConcealedType`, [nspasteboard.org](http://nspasteboard.org); Windows:
-  `ExcludeClipboardContentFromMonitorProcessing` albo `CanIncludeInClipboardHistory = 0`). Takich wpisów
-  Schowek nie zapisuje.
-- ⏸️ **Wstrzymaj zapisywanie** wyłącza zapisywanie, dopóki go nie włączysz z powrotem.
-- 🧹 **Wyczyść** usuwa historię (przypięte wpisy zostają).
-- 📂 **Dane** leżą w `~/.schowek/` (baza SQLite i obrazki PNG).
+  `ExcludeClipboardContentFromMonitorProcessing` or `CanIncludeInClipboardHistory = 0`). Schowek does not
+  save such entries.
+- ⏸️ **Pause saving** stops saving until you turn it back on.
+- 🧹 **Clear** deletes the history (pinned items stay).
+- 📂 **Data** lives in `~/.schowek/` (SQLite database, PNG images and `settings.json`).
 
-## Rozwiązywanie problemów
+## Troubleshooting
 
-**Skrót nie działa**
-- Inny program mógł zająć tę samą kombinację. Zamknij go i uruchom Schowek ponownie.
-- Sprawdź, czy Schowek działa (okno mogło być schowane, a program zamknięty przyciskiem **Zakończ**).
+**The shortcut doesn't work**
+- Another program may have taken the same key combination. Close it and start Schowek again.
+- Check that Schowek is running (the window may be hidden, or the app was closed with **Quit**).
 
-**Obrazek zapisał się jako tekst (albo odwrotnie)**
-- Word, Excel i Finder/Eksplorator dokładają do tekstu obrazek (podgląd, ikonę). Gdy obok zwykłego tekstu jest
-  wersja sformatowana (RTF/HTML) albo plik, Schowek zapisuje tekst. Zrzut ekranu nie ma tekstu, więc zapisuje obrazek.
+**An image was saved as text (or the other way round)**
+- Word, Excel and Finder/Explorer add an image (preview, icon) to the text. When there is a formatted version
+  (RTF/HTML) or a file next to the plain text, Schowek saves the text. A screenshot has no text, so it saves the image.
 
-**macOS: „aplikacja jest uszkodzona” albo nie chce się otworzyć**
-- Usuń atrybut kwarantanny: `xattr -dr com.apple.quarantine /Applications/Schowek.app`.
+**macOS: “the app is damaged” or it won't open**
+- Remove the quarantine attribute: `xattr -dr com.apple.quarantine /Applications/Schowek.app`.
 
-**Nie startuje po zalogowaniu**
-- Przenieś aplikację tam, gdzie ma zostać (np. do **Aplikacji**), i uruchom ją raz ręcznie: Schowek sam
-  poprawi zapisaną ścieżkę.
-- macOS: w **Ustawieniach systemowych → Ogólne → Rzeczy otwierane podczas logowania** sprawdź, czy Schowek
-  nie jest wyłączony w sekcji „Pozwól w tle”.
-- Windows: przełącznik działa tylko w wersji `.exe`. Sprawdź też **Menedżer zadań → Aplikacje autostartu**.
+**It doesn't start after login**
+- Move the app to where it will stay (e.g. **Applications**) and run it once by hand: Schowek fixes the saved
+  path itself.
+- macOS: in **System Settings → General → Login Items** check that Schowek isn't turned off under
+  “Allow in the Background”.
+- Windows: the switch only works in the `.exe` build. Also check **Task Manager → Startup apps**.
 
-## Budowanie ze źródeł
+## Build from source
 
-**macOS:** Python 3.10+ z Tk (`brew install python-tk@3.12`):
+**macOS:** Python 3.10+ with Tk (`brew install python-tk@3.12`):
 
 ```bash
 git clone https://github.com/SmileyyPK/schowek.git
@@ -151,7 +169,7 @@ pip install -r requirements.txt
 python -m schowek
 ```
 
-**Windows:** Python 3.10+ z [python.org](https://www.python.org/downloads/) (Tk jest w zestawie):
+**Windows:** Python 3.10+ from [python.org](https://www.python.org/downloads/) (Tk is included):
 
 ```powershell
 git clone https://github.com/SmileyyPK/schowek.git
@@ -161,98 +179,105 @@ pip install -r requirements.txt
 python -m schowek
 ```
 
-Bez okna konsoli: `pythonw -m schowek`. Wersja do pobrania: `pip install pyinstaller` i `python packaging/build.py`.
+Without a console window: `pythonw -m schowek`. Downloadable build: `pip install pyinstaller` and `python packaging/build.py`.
 
-**Testy:**
+**Tests:**
 
 ```bash
 python -m unittest -v
 ```
 
-Testy sprawdzają odczyt i zapis tekstu i obrazków, nasłuch, skrót oraz historię (limit, duplikaty,
-przypinanie, wyszukiwanie z polskimi znakami). Na macOS korzystają z prywatnej tablicy schowka
-(`pasteboardWithUniqueName`), więc nie nadpisują tego, co masz skopiowane. Windows nie ma prywatnych schowków,
-dlatego testy schowka Windows uruchamiają się tylko w GitHub Actions (lokalnie: `set SCHOWEK_REAL_CLIPBOARD=1`).
+The tests cover reading and writing text and images, the listener, the shortcut, the history (limit, duplicates,
+pinning, search with Polish letters), the update check, start at login, and the language (English default,
+switching to Polish, saved setting, no missing translations). On macOS they use a private pasteboard
+(`pasteboardWithUniqueName`), so they don't overwrite what you have copied. Windows has no private clipboards,
+so the Windows clipboard tests only run in GitHub Actions (locally: `set SCHOWEK_REAL_CLIPBOARD=1`).
 
-## Jak to działa (architektura)
+## Architecture
 
 ```
 schowek/
-├── __main__.py       // start aplikacji
-├── app.py            // okno (customtkinter)
+├── __main__.py       // app entry point
+├── app.py            // window (customtkinter)
+├── i18n.py           // all UI texts in English and Polish, t("key")
+├── settings.py       // ~/.schowek/settings.json (interface language)
 ├── clipboard/
-│   ├── base.py       // Clip, wspólny interfejs, konwersja obrazków
+│   ├── base.py       // Clip, shared interface, image conversion
 │   ├── _macos.py     // NSPasteboard (pyobjc)
 │   └── _windows.py   // WinAPI (pywin32)
 ├── hotkey/
 │   ├── _macos.py     // Carbon RegisterEventHotKey (ctypes)
-│   └── _windows.py   // RegisterHotKey + pętla komunikatów (ctypes)
-├── watcher.py        // wątek nasłuchujący
-├── updates.py        // sprawdzanie aktualizacji (GitHub Releases)
-├── autostart.py      // start przy logowaniu: LaunchAgent (macOS), klucz Run (Windows)
-└── history.py        // historia w SQLite: limit, przypinanie, wyszukiwanie
+│   └── _windows.py   // RegisterHotKey + message loop (ctypes)
+├── watcher.py        // listener thread
+├── updates.py        // update check (GitHub Releases)
+├── autostart.py      // open at login: LaunchAgent (macOS), Run key (Windows)
+└── history.py        // history in SQLite: limit, pinning, search
 ```
 
 ```
-            co 0,5 s: czy changeCount się zmienił?
- ┌──────────────┐        ┌──────────────────┐   kolejka   ┌──────────────┐
- │ NSPasteboard │ ─────▶ │ wątek nasłuchujący│ ──────────▶ │    okno      │
- │  (schowek)   │ ◀───── │  ClipboardWatcher │             │ (customtk.)  │
+          every 0.5 s: did changeCount change?
+ ┌──────────────┐        ┌──────────────────┐    queue    ┌──────────────┐
+ │ NSPasteboard │ ─────▶ │ listener thread  │ ──────────▶ │    window    │
+ │ (clipboard)  │ ◀───── │ ClipboardWatcher │             │ (customtk.)  │
  └──────────────┘  copy  └──────────────────┘             └──────┬───────┘
                                                                   │
                                                          ┌────────▼────────┐
-                                                         │ SQLite + PNG-i  │
+                                                         │  SQLite + PNGs  │
                                                          │   ~/.schowek/   │
                                                          └─────────────────┘
 ```
 
-**Nasłuch.** Oba systemy mają licznik zmian schowka: `changeCount` na macOS i `GetClipboardSequenceNumber()`
-na Windowsie. Wątek porównuje go co pół sekundy, co praktycznie nic nie kosztuje, a treść czyta tylko wtedy,
-gdy licznik się zmieni.
+**Listening.** Both systems have a clipboard change counter: `changeCount` on macOS and `GetClipboardSequenceNumber()`
+on Windows. The thread compares it every half second, which costs practically nothing, and reads the content only
+when the counter changes.
 
-**Skrót globalny.** Na macOS: Carbon `RegisterEventHotKey` przez `ctypes`. Rezerwuje jedną kombinację i nie
-wymaga zgody na „Dostępność”, w przeciwieństwie do podsłuchiwania całej klawiatury. Na Windowsie: WinAPI
-`RegisterHotKey` w osobnym wątku z pętlą komunikatów `GetMessage`.
+**Global shortcut.** On macOS: Carbon `RegisterEventHotKey` via `ctypes`. It reserves one key combination and
+doesn't need “Accessibility” access, unlike listening to the whole keyboard. On Windows: WinAPI
+`RegisterHotKey` in a separate thread with a `GetMessage` message loop.
 
-**Wątki i tkinter.** Okna nie można zmieniać z innego wątku, dlatego nowe wpisy trafiają do `queue.Queue`,
-którą okno opróżnia co 200 ms.
+**Threads and tkinter.** The window can't be changed from another thread, so new entries go into a `queue.Queue`
+that the window drains every 100 ms.
 
-**Obrazki.** macOS daje PNG albo TIFF, Windows PNG albo `CF_DIB` (bitmapę bez nagłówka). Wszystko jest
-zamieniane przez Pillow na PNG. Przy wklejaniu Schowek oddaje dwa formaty, żeby zadziałało także w starszych
-aplikacjach. Duplikaty rozpoznaje po skrócie SHA-256.
+**Images.** macOS gives PNG or TIFF, Windows PNG or `CF_DIB` (a bitmap without a header). Pillow converts
+everything to PNG. When pasting, Schowek offers two formats so it also works in older apps. Duplicates are
+recognised by their SHA-256 hash.
 
-**Aktualizacje.** `updates.py` w osobnym wątku pobiera `releases/latest` z API GitHuba, porównuje numer
-wersji z tagiem, z którego zbudowano aplikację, i wybiera plik dla Twojego systemu. Wersje uruchamiane ze źródeł
-nie sprawdzają aktualizacji same, tylko po kliknięciu numeru wersji.
+**Language.** Every visible text lives in `i18n.py` as an `en` and a `pl` dictionary. Without a saved setting
+the app is in English (it doesn't follow the system language). Switching the language saves it to
+`~/.schowek/settings.json` and rebuilds the window, keeping the search and the selected filter.
 
-**Start przy logowaniu.** Na macOS `autostart.py` zapisuje agenta `~/Library/LaunchAgents/pl.smileyy.schowek.plist`,
-który otwiera aplikację z opcją `--hidden`. Na Windowsie wpisuje ścieżkę do `.exe` z tą samą opcją do klucza
-`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Żadne nie wymaga uprawnień administratora. Przy każdym starcie
-Schowek sprawdza, czy zapisana ścieżka wciąż jest aktualna.
+**Updates.** `updates.py` fetches `releases/latest` from the GitHub API in a separate thread, compares the version
+with the tag the app was built from, and picks the file for your system. Builds run from source don't check
+on their own, only when you click the version number.
 
-**Bez pętli.** Gdy kopiujesz wpis z historii, wątek nasłuchujący wie, że to on zmienił schowek, i nie zapisuje
-tego jako nowej rzeczy.
+**Open at login.** On macOS `autostart.py` writes the agent `~/Library/LaunchAgents/pl.smileyy.schowek.plist`,
+which opens the app with the `--hidden` option. On Windows it writes the path to the `.exe` with the same option
+to the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key. Neither needs admin rights. On every start
+Schowek checks that the saved path is still current.
 
-## Wydawanie nowej wersji
+**No loops.** When you copy an entry from the history, the listener thread knows it changed the clipboard itself
+and doesn't save it as a new item.
 
-Workflow [`release.yml`](.github/workflows/release.yml) buduje wersje na macOS (Apple Silicon i Intel)
-i Windows, testuje spakowaną aplikację i publikuje pliki w Releases:
+## Releasing a new version
+
+The [`release.yml`](.github/workflows/release.yml) workflow builds the macOS (Apple Silicon and Intel)
+and Windows versions, tests the packaged app and publishes the files in Releases:
 
 ```bash
-git tag v1.1.1
+git tag v1.4.0
 git push --tags
 ```
 
-## Odinstalowanie
+## Uninstall
 
-1. Wyłącz **Uruchamiaj przy logowaniu**, potem kliknij **Zakończ** (albo ⌘Q / Ctrl+Q).
-2. Usuń `Schowek.app` z **Aplikacji** albo plik `Schowek-Windows.exe`.
-3. Usuń historię: folder `~/.schowek` (na Windowsie `%USERPROFILE%\.schowek`).
+1. Turn off **Open at login**, then click **Quit** (or ⌘Q / Ctrl+Q).
+2. Delete `Schowek.app` from **Applications** or the `Schowek-Windows.exe` file.
+3. Delete the history and settings: the `~/.schowek` folder (on Windows `%USERPROFILE%\.schowek`).
 
-## Licencja
+## License
 
-[MIT](LICENSE): możesz używać, zmieniać i rozpowszechniać ten kod, jeśli zostawisz informację o autorze.
+[MIT](LICENSE): you can use, change and share this code as long as you keep the author notice.
 
 ---
 
-<p align="center">Zrobione przez <a href="https://smileyypk.github.io">Smileyy</a> · więcej aplikacji na <a href="https://smileyypk.github.io">smileyypk.github.io</a></p>
+<p align="center">Made by <a href="https://smileyypk.github.io">Smileyy</a> · more apps at <a href="https://smileyypk.github.io">smileyypk.github.io</a></p>
