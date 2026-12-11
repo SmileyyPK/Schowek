@@ -19,6 +19,7 @@ from . import APP_NAME, REPO, __version__, autostart, i18n, updates
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
+from .hub import parse as parse_hub_args
 from .i18n import plural, t
 from .settings import Settings
 from .theme import (
@@ -332,8 +333,9 @@ class App(ctk.CTk):
         # przełącznik języka: zmiana od razu przebudowuje okno i zapisuje się w ustawieniach
         language = ctk.CTkFrame(right, fg_color="transparent")
         language.pack(anchor="e", pady=(8, 0))
-        ctk.CTkLabel(language, text=t("language.label"), font=mono_font(11), text_color=DIM, height=16).pack(
-            side="left", padx=(0, 8))
+        self.language_label = ctk.CTkLabel(language, text=t("language.label"), font=mono_font(11), text_color=DIM,
+                                           height=16)
+        self.language_label.pack(side="left", padx=(0, 8))
         self.language_switch = ctk.CTkSegmentedButton(
             language, values=list(i18n.LANGUAGES.values()), command=self._on_language, height=24, corner_radius=12,
             font=font(12, bold=True), fg_color=PANEL_2, selected_color=RED, selected_hover_color=RED_HOVER,
@@ -740,6 +742,20 @@ class App(ctk.CTk):
         self.search.focus_set()
         self.search.select_range(0, "end")
 
+    def show_settings(self) -> None:
+        """SmileyyHub --settings: ustawienia (start z systemem, język) są na dole okna, więc je podświetlamy."""
+        self.show()
+        self._blink_settings(6)
+
+    def _blink_settings(self, left: int) -> None:
+        on = left % 2 == 0 and left > 0
+        if self.language_label.winfo_exists():
+            self.language_label.configure(text_color=RED if on else DIM)
+        if self.login_switch.winfo_exists() and autostart.available():
+            self.login_switch.configure(text_color=RED if on else MUTED)
+        if left > 0:
+            self.after(260, lambda: self._blink_settings(left - 1))
+
     def hide(self) -> None:
         self.withdraw()
         if not self._hint_shown and self.hotkey_label:
@@ -753,10 +769,17 @@ class App(ctk.CTk):
 
 
 def run(argv: Optional[list[str]] = None) -> None:
-    argv = sys.argv[1:] if argv is None else argv
+    hub = parse_hub_args(sys.argv[1:] if argv is None else argv)  # SmileyyHub: --settings, --language
+    argv = hub.rest
     hidden = autostart.HIDDEN in argv  # start przy logowaniu: tylko nasłuch, okno schowane
     autostart.refresh()
     settings = Settings.load()
+    if hub.language and hub.language != settings.language:
+        settings.language = hub.language
+        try:
+            settings.save()
+        except OSError as error:
+            print(error)
     i18n.set_language(settings.language)
     history = History()
     watcher = ClipboardWatcher(Clipboard())
@@ -772,9 +795,11 @@ def run(argv: Optional[list[str]] = None) -> None:
         label = ""
 
     app = App(history, watcher, hotkey_label=label, settings=settings)
-    if hidden:
+    if hidden and not hub.settings:
         app.withdraw()
         print(t("cli.background", shortcut=label or t("cli.dock_hint")))
+    if hub.settings:
+        app.after(400, app.show_settings)
     try:
         app.mainloop()
     finally:

@@ -71,6 +71,13 @@ class LanguageSwitchTest(unittest.TestCase):
         self.assertEqual(json.loads(self.settings.path.read_text("utf-8"))["language"], "pl")
         self.assertEqual(Settings.load(self.settings.path).language, "pl")
 
+        # SmileyyHub --settings: podświetlenie ustawień na dole okna (jedno okno Tk na test, macOS nie lubi dwóch)
+        with mock.patch.object(self.app, "show"):
+            self.app.show_settings()
+        self.assertEqual(self.app.language_label.cget("text_color"), app_module.RED)
+        self.app._blink_settings(0)
+        self.assertEqual(self.app.language_label.cget("text_color"), app_module.DIM)
+
 
 if __name__ == "__main__":
     unittest.main()
