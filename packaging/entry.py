@@ -3,7 +3,7 @@ import os
 import sys
 
 if sys.platform not in ("darwin", "win32"):
-    sys.exit("Schowek działa na macOS i Windowsie.")
+    sys.exit("Schowek runs on macOS and Windows.")
 
 from schowek.app import run
 

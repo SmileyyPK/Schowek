@@ -15,10 +15,12 @@ from urllib.parse import urlparse
 import customtkinter as ctk
 from PIL import Image
 
-from . import APP_NAME, REPO, __version__, autostart, updates
+from . import APP_NAME, REPO, __version__, autostart, i18n, updates
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
+from .i18n import plural, t
+from .settings import Settings
 from .theme import (
     APP_ICO, BG, BG_2, DIM, ERROR_TEXT, ICON_BG, LINE, LINE_2, MUTED, OK, ON_RED, ON_SELECTED, PANEL,
     PANEL_2, RED, RED_2, RED_HOVER, RED_LINE, RED_SOFT, TEXT, Picture, app_icon, font, ghost_button, icon, kbd,
@@ -27,7 +29,7 @@ from .theme import (
 from .tk_fonts import load_fonts
 from .watcher import ClipboardWatcher
 
-FILTERS = {"Wszystko": {}, "Tekst": {"kind": "text"}, "Obrazki": {"kind": "image"}, "Przypięte": {"pinned_only": True}}
+FILTERS = {"all": {}, "text": {"kind": "text"}, "images": {"kind": "image"}, "pinned": {"pinned_only": True}}
 THUMB_W, THUMB_H = 160, 56  # największa miniatura obrazka w liście
 WIDTH = 520
 PAD = 24  # margines okna
@@ -46,26 +48,17 @@ CODE_HINTS = ("{", "}", ";", "=>", "();", "</", "def ", "import ", "return ", "c
 def time_ago(timestamp: float) -> str:
     seconds = int(time.time() - timestamp)
     if seconds < 60:
-        return "przed chwilą"
+        return t("time.just_now")
     if seconds < 3600:
-        return f"{seconds // 60} min temu"
+        return t("time.minutes", n=seconds // 60)
     if seconds < 86400:
-        return f"{seconds // 3600} godz. temu"
+        return t("time.hours", n=seconds // 3600)
     return time.strftime("%d.%m %H:%M", time.localtime(timestamp))
 
 
 def preview(text: str, limit: int = 90) -> str:
     one_line = " ⏎ ".join(line.strip() for line in text.strip().splitlines() if line.strip())
     return one_line if len(one_line) <= limit else one_line[: limit - 1] + "…"
-
-
-def plural(n: int, one: str, few: str, many: str) -> str:
-    """1 znak, 2 znaki, 5 znaków — polska odmiana przy liczbach."""
-    if n == 1:
-        return f"{n} {one}"
-    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
-        return f"{n} {few}"
-    return f"{n} {many}"
 
 
 def look_of(item: Item) -> str:
@@ -86,15 +79,16 @@ def describe(item: Item, look: str, size: Optional[tuple[int, int]] = None) -> s
     """Podpis pod wpisem: rodzaj · szczegół · kiedy."""
     when = time_ago(item.last_used)
     if look == "image":
-        return f"obrazek · {size[0]}×{size[1]} · {when}" if size else f"obrazek · {when}"
+        name = t("kind.image")
+        return f"{name} · {size[0]}×{size[1]} · {when}" if size else f"{name} · {when}"
     if look == "link":
         url = item.text.strip()
         host = urlparse(url if "://" in url else "http://" + url).netloc
-        return f"link · {host.removeprefix('www.')} · {when}"
+        return f"{t('kind.link')} · {host.removeprefix('www.')} · {when}"
     if look == "code":
         lines = len([line for line in item.text.splitlines() if line.strip()])
-        return f"kod · {plural(lines, 'linia', 'linie', 'linii')} · {when}"
-    return f"tekst · {plural(len(item.text.strip()), 'znak', 'znaki', 'znaków')} · {when}"
+        return f"{t('kind.code')} · {plural(lines, 'line')} · {when}"
+    return f"{t('kind.text')} · {plural(len(item.text.strip()), 'char')} · {when}"
 
 
 def fit(text: str, font_: ctk.CTkFont, width: int) -> str:
@@ -112,9 +106,13 @@ def fit(text: str, font_: ctk.CTkFont, width: int) -> str:
 
 
 class Pills(ctk.CTkFrame):
-    """Filtry-pigułki jak „Pokaż: Wszystkie 06” na stronie. Aktywny: czerwona poświata z obrysem."""
+    """Filtry-pigułki jak „Pokaż: Wszystkie 06” na stronie. Aktywny: czerwona poświata z obrysem.
 
-    def __init__(self, master, values: list[str], command: Callable[[str], None]) -> None:
+    `values` to klucze filtrów, `labels` — ich podpisy w bieżącym języku.
+    """
+
+    def __init__(self, master, values: list[str], command: Callable[[str], None],
+                 labels: Optional[dict[str, str]] = None) -> None:
         super().__init__(master, fg_color="transparent")
         self._value = values[0]
         self._hover: Optional[str] = None
@@ -123,7 +121,7 @@ class Pills(ctk.CTkFrame):
         name_font, count_font = font(13), mono_font(11)
         for value in values:
             pill = ctk.CTkFrame(self, corner_radius=15, border_width=1, fg_color=BG, cursor="hand2")
-            name = ctk.CTkLabel(pill, text=value, font=name_font, height=20, cursor="hand2")
+            name = ctk.CTkLabel(pill, text=(labels or {}).get(value, value), font=name_font, height=20, cursor="hand2")
             count = ctk.CTkLabel(pill, text="", font=count_font, height=20, cursor="hand2")
             name.pack(side="left", padx=(12, 0), pady=5)
             count.pack(side="left", padx=(6, 12), pady=5)
@@ -198,11 +196,12 @@ class RowLook:
 
 
 class App(ctk.CTk):
-    def __init__(self, history: History, watcher: ClipboardWatcher, hotkey_label: str = "") -> None:
+    def __init__(self, history: History, watcher: ClipboardWatcher, hotkey_label: str = "",
+                 settings: Optional[Settings] = None) -> None:
         load_fonts()  # przed utworzeniem okna — inaczej Tk nie zobaczy czcionek ze strony
         ctk.set_appearance_mode("dark")
         super().__init__(fg_color=BG)
-        self.title("Schowek")
+        self.title(APP_NAME)
         self.geometry(f"{WIDTH}x680")
         self.minsize(460, 520)  # mniej — pigułki filtrów i przyciski by się nie zmieściły
         if sys.platform == "win32" and APP_ICO.exists():
@@ -210,6 +209,8 @@ class App(ctk.CTk):
 
         self.history = history
         self.watcher = watcher
+        self.settings = settings if settings is not None else Settings.load()
+        i18n.set_language(self.settings.language)
         self._thumbs: dict[str, tuple[Picture, tuple[int, int]]] = {}
         self._titles: list[tuple[ctk.CTkLabel, str, ctk.CTkFont, int]] = []
         self._list_width = 0
@@ -221,6 +222,8 @@ class App(ctk.CTk):
         self.show_requested = threading.Event()
         self._hint_shown = False
         self._update_skipped = ""  # wersja, dla której zamknięto pasek „Później”
+        self._update_release: Optional[updates.Release] = None
+        self._update_visible = False  # pasek „nowa wersja” wraca po przebudowie okna (zmiana języka)
 
         self._build()
         self.refresh()
@@ -248,7 +251,7 @@ class App(ctk.CTk):
         logo = app_icon(30)
         if logo is not None:
             ctk.CTkLabel(header, text="", image=logo, width=30).pack(side="left", padx=(0, 10))
-        ctk.CTkLabel(header, text="Schowek", font=font(28, bold=True), text_color=TEXT).pack(side="left")
+        ctk.CTkLabel(header, text=APP_NAME, font=font(28, bold=True), text_color=TEXT).pack(side="left")
         ctk.CTkLabel(header, text=".", font=font(28, bold=True), text_color=RED).pack(side="left")
         self.status_text = ctk.CTkLabel(header, text="", font=mono_font(11), text_color=DIM)
         self.status_text.pack(side="right")
@@ -260,13 +263,12 @@ class App(ctk.CTk):
         self.update_bar = ctk.CTkFrame(self, fg_color=RED_SOFT, border_width=1, border_color=RED_LINE, corner_radius=12)
         self.update_text = ctk.CTkLabel(self.update_bar, text="", font=font(13, bold=True), text_color=TEXT, anchor="w")
         self.update_text.pack(side="left", padx=(14, 6), pady=8)
-        ctk.CTkButton(self.update_bar, text="Później", command=self._skip_update, width=70, height=28, corner_radius=14,
+        ctk.CTkButton(self.update_bar, text=t("update.later"), command=self._skip_update, width=70, height=28, corner_radius=14,
                       fg_color="transparent", hover_color=PANEL_2, text_color=MUTED, font=font(12, bold=True)
                       ).pack(side="right", padx=(0, 10))
-        ctk.CTkButton(self.update_bar, text="Pobierz", command=self._download_update, width=80, height=28,
+        ctk.CTkButton(self.update_bar, text=t("update.download"), command=self._download_update, width=80, height=28,
                       corner_radius=14, fg_color=RED, hover_color=RED_HOVER, text_color=ON_RED, font=font(12, bold=True)
                       ).pack(side="right", padx=(0, 4))
-        self._update_release: Optional[updates.Release] = None
         self._header = header
 
         # etykieta sekcji jak na stronie: czerwona kreska, „01 · HISTORIA”, licznik
@@ -274,7 +276,7 @@ class App(ctk.CTk):
         section.pack(fill="x", padx=PAD, pady=(18, 10))
         ctk.CTkFrame(section, width=32, height=2, corner_radius=0, fg_color=RED).pack(anchor="w", pady=(0, 6))
         ctk.CTkLabel(section, text="01", font=mono_font(11), text_color=RED, height=16).pack(side="left")
-        ctk.CTkLabel(section, text="·  HISTORIA", font=mono_font(11), text_color=DIM, height=16).pack(
+        ctk.CTkLabel(section, text=f"·  {t('section.history')}", font=mono_font(11), text_color=DIM, height=16).pack(
             side="left", padx=(8, 0))
         self.counter = ctk.CTkLabel(section, text="", font=mono_font(11), text_color=DIM, height=16)
         self.counter.pack(side="right")
@@ -285,7 +287,7 @@ class App(ctk.CTk):
         ctk.CTkLabel(self.search_box, text="", image=icon("search", RED), width=18).pack(side="left", padx=(14, 2))
         kbd(self.search_box, FIND, bg=PANEL_2).pack(side="right", padx=(6, 12))
         self.search = ctk.CTkEntry(
-            self.search_box, placeholder_text="Szukaj w historii…", height=40, border_width=0, corner_radius=0,
+            self.search_box, placeholder_text=t("search.placeholder"), height=40, border_width=0, corner_radius=0,
             fg_color=PANEL_2, text_color=TEXT, placeholder_text_color=DIM, font=font(15),
         )
         self.search.pack(side="left", fill="x", expand=True, pady=2)
@@ -299,8 +301,9 @@ class App(ctk.CTk):
         self.bind("<Escape>", lambda _: self._on_escape())
         self.bind(f"<{MOD}-f>", lambda _: self.search.focus_set())
 
-        self.filter = Pills(self, list(FILTERS), command=lambda _: self.refresh())
-        self.filter.set("Wszystko")
+        self.filter = Pills(self, list(FILTERS), command=lambda _: self.refresh(),
+                            labels={key: t(f"filter.{key}") for key in FILTERS})
+        self.filter.set("all")
         self.filter.pack(fill="x", padx=PAD, pady=(12, 10))
 
         # dół: przełącznik i przyciski, pod nimi stopka ze skrótami (pakowane przed listą — nie znikną)
@@ -310,26 +313,44 @@ class App(ctk.CTk):
         actions.pack(fill="x", padx=PAD, pady=(12, 14))
         switches = ctk.CTkFrame(actions, fg_color="transparent")
         switches.pack(side="left")
-        self.pause_switch = self._switch(switches, "Wstrzymaj zapisywanie", self._toggle_pause)
+        self.pause_switch = self._switch(switches, t("switch.pause"), self._toggle_pause)
+        if self.watcher.paused:
+            self.pause_switch.select()
         self.pause_switch.pack(anchor="w")
-        self.login_switch = self._switch(switches, "Uruchamiaj przy logowaniu", self._toggle_login)
+        self.login_switch = self._switch(switches, t("switch.login"), self._toggle_login)
         if autostart.is_enabled():
             self.login_switch.select()
         if not autostart.available():  # Windows ze źródeł: nie ma czego wpisać do rejestru
             self.login_switch.configure(state="disabled", text_color=DIM)
         self.login_switch.pack(anchor="w", pady=(8, 0))
-        ghost_button(actions, "Wyczyść", self._clear_history, danger=True, width=92).pack(side="right")
-        ghost_button(actions, "Zakończ", self.quit_app, width=92).pack(side="right", padx=8)
+        right = ctk.CTkFrame(actions, fg_color="transparent")
+        right.pack(side="right", anchor="n")
+        buttons = ctk.CTkFrame(right, fg_color="transparent")
+        buttons.pack(anchor="e")
+        ghost_button(buttons, t("button.clear"), self._clear_history, danger=True, width=92).pack(side="right")
+        ghost_button(buttons, t("button.quit"), self.quit_app, width=92).pack(side="right", padx=8)
+        # przełącznik języka: zmiana od razu przebudowuje okno i zapisuje się w ustawieniach
+        language = ctk.CTkFrame(right, fg_color="transparent")
+        language.pack(anchor="e", pady=(8, 0))
+        ctk.CTkLabel(language, text=t("language.label"), font=mono_font(11), text_color=DIM, height=16).pack(
+            side="left", padx=(0, 8))
+        self.language_switch = ctk.CTkSegmentedButton(
+            language, values=list(i18n.LANGUAGES.values()), command=self._on_language, height=24, corner_radius=12,
+            font=font(12, bold=True), fg_color=PANEL_2, selected_color=RED, selected_hover_color=RED_HOVER,
+            unselected_color=PANEL_2, unselected_hover_color=LINE_2, text_color=TEXT,
+        )
+        self.language_switch.set(i18n.LANGUAGES[i18n.get_language()])
+        self.language_switch.pack(side="left")
 
         ctk.CTkFrame(bottom, height=1, corner_radius=0, fg_color=LINE).pack(fill="x")
         footer = ctk.CTkFrame(bottom, fg_color=BG_2, corner_radius=0)
         footer.pack(fill="x")
-        hints = [(ENTER, "kopiuj"), ("Esc", "ukryj")]
+        hints = [(ENTER, t("hint.copy")), ("Esc", t("hint.hide"))]
         for i, (key, text) in enumerate(hints):
             kbd(footer, key).pack(side="left", padx=(PAD if i == 0 else 12, 6), pady=9)
             ctk.CTkLabel(footer, text=text, font=mono_font(11), text_color=DIM, height=16).pack(side="left")
         if self.hotkey_label:
-            ctk.CTkLabel(footer, text="pokaż / ukryj", font=mono_font(11), text_color=DIM, height=16).pack(
+            ctk.CTkLabel(footer, text=t("hint.toggle"), font=mono_font(11), text_color=DIM, height=16).pack(
                 side="right", padx=(6, PAD))
             kbd(footer, self.hotkey_label).pack(side="right", pady=9)
         # numer wersji: kliknięcie sprawdza aktualizacje
@@ -351,6 +372,39 @@ class App(ctk.CTk):
                                   corner_radius=16, height=32, font=font(13, bold=True))
         self._bottom = bottom
 
+    def _on_language(self, name: str) -> None:
+        """Przełącznik języka: zapisuje wybór i od razu przebudowuje okno w nowym języku."""
+        code = next((code for code, label in i18n.LANGUAGES.items() if label == name), i18n.DEFAULT_LANGUAGE)
+        if code == i18n.get_language():
+            return
+        i18n.set_language(code)
+        self.settings.language = code
+        try:
+            self.settings.save()
+        except OSError as error:
+            self._rebuild()
+            self._show_toast(t("toast.failed", error=error.strerror or error))
+            return
+        self._rebuild()
+
+    def _rebuild(self) -> None:
+        """Tworzy wszystkie elementy okna od nowa (np. po zmianie języka), zachowując wyszukiwanie i filtr."""
+        query, current = self.search.get(), self.filter.get()
+        for job in (self._fit_job, self._search_job, self._toast_job):
+            if job:
+                self.after_cancel(job)
+        self._fit_job = self._search_job = self._toast_job = None
+        for child in self.winfo_children():
+            child.destroy()
+        self._list_width = 0
+        self._build()
+        if query:
+            self.search.insert(0, query)
+        self.filter.set(current)
+        if self._update_visible and self._update_release:
+            self._show_update(self._update_release)
+        self.refresh()
+
     def _switch(self, master, text: str, command: Callable[[], None]) -> ctk.CTkSwitch:
         return ctk.CTkSwitch(
             master, text=text, command=command, font=font(13), text_color=MUTED,
@@ -361,7 +415,7 @@ class App(ctk.CTk):
     def _paint_status(self) -> None:
         paused = self.watcher.paused
         self.status_dot.configure(text_color=RED if paused else OK)
-        self.status_text.configure(text="WSTRZYMANE" if paused else "DZIAŁA")
+        self.status_text.configure(text=t("status.paused") if paused else t("status.running"))
 
     def _thumbnail(self, item: Item) -> Optional[tuple[Picture, tuple[int, int]]]:
         if item.image_path is None or not item.image_path.exists():
@@ -395,7 +449,7 @@ class App(ctk.CTk):
         reserved = 10 + 36 + 12 + 2 + 30 + 4 + 30 + 10 + 8  # ikona, przyciski i odstępy
         thumb = self._thumbnail(item) if look == "image" else None
         if look == "image":
-            body = ctk.CTkLabel(row, text="" if thumb else "obrazek", image=thumb[0] if thumb else None,
+            body = ctk.CTkLabel(row, text="" if thumb else t("kind.image"), image=thumb[0] if thumb else None,
                                 font=self._fonts["title"], text_color=TEXT, anchor="w")
             body.grid(row=0, column=1, sticky="w", pady=(10, 0))
         else:
@@ -403,7 +457,7 @@ class App(ctk.CTk):
             body = ctk.CTkLabel(row, text="", font=title_font, text_color=TEXT, anchor="w", height=20)
             body.grid(row=0, column=1, sticky="ew", pady=(10, 0))
             if selected:
-                reserved += self._fonts["sub"].measure(f"{ENTER} kopiuj") + 12
+                reserved += self._fonts["sub"].measure(f"{ENTER} {t('hint.copy')}") + 12
             self._titles.append((body, preview(item.text), title_font, reserved))
         sub = ctk.CTkLabel(row, text=describe(item, look, thumb[1] if thumb else None), font=self._fonts["sub"],
                            text_color=ON_SELECTED if selected else DIM, anchor="w", height=16)
@@ -412,7 +466,7 @@ class App(ctk.CTk):
         clickable = [row, square, body, sub]
 
         if selected:
-            hint = ctk.CTkLabel(row, text=f"{ENTER} kopiuj", font=self._fonts["sub"], text_color=ON_SELECTED)
+            hint = ctk.CTkLabel(row, text=f"{ENTER} {t('hint.copy')}", font=self._fonts["sub"], text_color=ON_SELECTED)
             hint.grid(row=0, column=2, rowspan=2, padx=(8, 4))
             clickable.append(hint)
 
@@ -455,13 +509,13 @@ class App(ctk.CTk):
         name = self.filter.get()
         if query:
             short = query if len(query) <= 24 else query[:23] + "…"
-            look, title, text = "search", "Nic nie znaleziono", f"Brak wpisów z „{short}”. Esc czyści wyszukiwanie."
-        elif name == "Przypięte":
-            look, title, text = "pin", "Nic nie przypięto", "Kliknij pinezkę przy wpisie — zostanie na górze listy."
-        elif name == "Obrazki":
-            look, title, text = "image", "Brak obrazków", "Zrób zrzut ekranu albo skopiuj obrazek, a pojawi się tutaj."
+            look, title, text = "search", t("empty.search.title"), t("empty.search.text", query=short)
+        elif name == "pinned":
+            look, title, text = "pin", t("empty.pinned.title"), t("empty.pinned.text")
+        elif name == "images":
+            look, title, text = "image", t("empty.images.title"), t("empty.images.text")
         else:
-            look, title, text = "clipboard", "Tu będzie historia", f"Skopiuj coś ({COPY}), a pojawi się tutaj."
+            look, title, text = "clipboard", t("empty.all.title"), t("empty.all.text", shortcut=COPY)
         box = ctk.CTkFrame(self.list, fg_color="transparent")
         box.pack(fill="x", pady=(72, 24))
         ctk.CTkLabel(box, text="", image=icon(look, DIM, 48)).pack()
@@ -537,7 +591,7 @@ class App(ctk.CTk):
     def _check_updates(self, manual: bool = False) -> None:
         """Pyta GitHuba w tle; wynik odbiera pętla okna (tkinter nie lubi innych wątków)."""
         if manual:
-            self._show_toast("Sprawdzam aktualizacje…")
+            self._show_toast(t("update.checking"))
         box: list = []
         updates.check_in_background(REPO, APP_NAME, __version__, lambda found, error: box.append((found, error)))
 
@@ -549,7 +603,7 @@ class App(ctk.CTk):
             if found and (manual or found.version != self._update_skipped):
                 self._show_update(found)
             elif manual:
-                self._show_toast(error or f"Masz najnowszą wersję ({__version__})")
+                self._show_toast(error or t("update.latest", version=__version__))
             if not manual:
                 self.after(UPDATE_EVERY_MS, self._check_updates)
 
@@ -557,18 +611,21 @@ class App(ctk.CTk):
 
     def _show_update(self, release: updates.Release) -> None:
         self._update_release = release
-        self.update_text.configure(text=f"Nowa wersja {release.version} jest gotowa")
+        self._update_visible = True
+        self.update_text.configure(text=t("update.ready", version=release.version))
         if not self.update_bar.winfo_ismapped():
             self.update_bar.pack(fill="x", padx=PAD, pady=(14, 0), after=self._header)
 
     def _download_update(self) -> None:
         if self._update_release:
             webbrowser.open(self._update_release.download_url)
+        self._update_visible = False
         self.update_bar.pack_forget()
 
     def _skip_update(self) -> None:
         if self._update_release:
             self._update_skipped = self._update_release.version
+        self._update_visible = False
         self.update_bar.pack_forget()
 
     # ---------- akcje ----------
@@ -594,13 +651,13 @@ class App(ctk.CTk):
         try:
             self.watcher.copy(item.to_clip())
         except FileNotFoundError:
-            self._show_toast("Plik obrazka zniknął")
+            self._show_toast(t("toast.image_missing"))
             self.history.delete(item.id)
             self.refresh()
             return
         self.history.touch(item.id)
         self.refresh()
-        self._show_toast(f"Skopiowano — wklej {PASTE}")
+        self._show_toast(t("toast.copied", shortcut=PASTE))
 
     def _copy_first(self, hide: bool = False) -> None:
         """Enter w wyszukiwarce: kopiuje pierwszy wynik i chowa okno — od razu możesz wkleić."""
@@ -623,13 +680,13 @@ class App(ctk.CTk):
         self.history.clear()
         self._thumbs.clear()
         self.refresh()
-        self._show_toast("Wyczyszczono (przypięte zostały)")
+        self._show_toast(t("toast.cleared"))
 
     def _toggle_pause(self) -> None:
         paused = bool(self.pause_switch.get())
         self.watcher.pause(paused)
         self._paint_status()
-        self._show_toast("Zapisywanie wstrzymane" if paused else "Zapisuję dalej")
+        self._show_toast(t("toast.paused") if paused else t("toast.resumed"))
 
     def _toggle_login(self) -> None:
         enabled = bool(self.login_switch.get())
@@ -637,9 +694,9 @@ class App(ctk.CTk):
             autostart.set_enabled(enabled)
         except OSError as error:
             self.login_switch.select() if autostart.is_enabled() else self.login_switch.deselect()
-            self._show_toast(f"Nie udało się: {error.strerror or error}")
+            self._show_toast(t("toast.failed", error=error.strerror or error))
             return
-        self._show_toast("Schowek ruszy w tle po zalogowaniu" if enabled else "Bez startu przy logowaniu")
+        self._show_toast(t("toast.login_on") if enabled else t("toast.login_off"))
 
     def _on_search(self, event) -> None:
         if event.keysym in ("Return", "Escape"):
@@ -687,7 +744,7 @@ class App(ctk.CTk):
         self.withdraw()
         if not self._hint_shown and self.hotkey_label:
             self._hint_shown = True
-            print(f"Schowek działa w tle. Pokaż okno: {self.hotkey_label}")
+            print(t("cli.background", shortcut=self.hotkey_label))
 
     def quit_app(self) -> None:
         self.watcher.stop()
@@ -699,6 +756,8 @@ def run(argv: Optional[list[str]] = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     hidden = autostart.HIDDEN in argv  # start przy logowaniu: tylko nasłuch, okno schowane
     autostart.refresh()
+    settings = Settings.load()
+    i18n.set_language(settings.language)
     history = History()
     watcher = ClipboardWatcher(Clipboard())
     watcher.start()
@@ -709,13 +768,13 @@ def run(argv: Optional[list[str]] = None) -> None:
         hotkey.start()
         label = hotkey.label
     except HotkeyError as error:
-        print(f"⚠️  {error} Okno działa bez skrótu.")
+        print(t("cli.no_hotkey", error=error))
         label = ""
 
-    app = App(history, watcher, hotkey_label=label)
+    app = App(history, watcher, hotkey_label=label, settings=settings)
     if hidden:
         app.withdraw()
-        print(f"Schowek działa w tle. Pokaż okno: {label or 'kliknij ikonę w Docku'}")
+        print(t("cli.background", shortcut=label or t("cli.dock_hint")))
     try:
         app.mainloop()
     finally:

@@ -11,6 +11,7 @@ import threading
 from ctypes import wintypes
 from typing import Callable, Optional
 
+from ..i18n import t
 from .base import HotkeyError
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -40,7 +41,7 @@ class GlobalHotkey:
     def _loop(self) -> None:
         self._thread_id = kernel32.GetCurrentThreadId()
         if not user32.RegisterHotKey(None, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_V):
-            self._error = f"Skrót {self.label} jest zajęty przez inny program (błąd {ctypes.get_last_error()})."
+            self._error = t("hotkey.taken_program", label=self.label, code=ctypes.get_last_error())
             self._ready.set()
             return
         self._ready.set()
