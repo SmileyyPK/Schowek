@@ -124,6 +124,10 @@ Everything is below the list, no separate settings window:
 | **Language: English / Polski** | Interface language. English by default; the window rebuilds in the new language right away. Saved in `~/.schowek/settings.json`. |
 | **Clear** | Deletes the history (pinned items stay). |
 
+**Started from [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub).** The hub passes `--language en|pl`
+(saved like the switch) and, for **Open full settings**, `--settings`: the window opens and **Open at login**
+and **Language** flash red.
+
 ## Privacy
 
 - 🌐 **The history never leaves your computer.** The only connection is the update check: one request
