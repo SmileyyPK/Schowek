@@ -68,7 +68,7 @@ leaves your computer, and passwords from password managers are not saved.
 | 🚀 | **Open at login** | One switch below the list. After login Schowek starts in the background without opening the window. |
 | 💾 | **Remembers between runs** | History in SQLite in `~/.schowek/`. |
 | 🌍 | **English or Polish** | English by default. Switch to Polski under the list; the window changes language instantly and remembers the choice. |
-| 🔔 | **Update notice** | Asks GitHub for a new release at startup and once a day. If there is one, a bar with a **Download** button appears above the list. Click the version number in the footer to check right away. |
+| 🔔 | **Update notice** | Asks GitHub for a new release at startup and once a day. If there is one, a bar with an **Update now** button appears above the list: the app downloads it, checks it, replaces itself and opens again. Click the version number in the footer to check right away. |
 | 🌑 | **Black-and-red look** | Same as the [smileyypk.github.io](https://smileyypk.github.io) website. |
 
 ## 📥 Download
@@ -214,6 +214,7 @@ schowek/
 │   └── _windows.py   // RegisterHotKey + message loop (ctypes)
 ├── watcher.py        // listener thread
 ├── updates.py        // update check (GitHub Releases)
+├── selfupdate.py     // one-click update: verified download, swap after quitting, restart
 ├── autostart.py      // open at login: LaunchAgent (macOS), Run key (Windows)
 └── history.py        // history in SQLite: limit, pinning, search
 ```
