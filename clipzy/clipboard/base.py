@@ -17,7 +17,7 @@ class Clip:
 
 
 class ClipboardBackend(Protocol):
-    """To musi umieć clipzy każdego systemu."""
+    """To musi umieć schowek każdego systemu."""
 
     def change_count(self) -> int: ...
     def read(self) -> Optional[Clip]: ...

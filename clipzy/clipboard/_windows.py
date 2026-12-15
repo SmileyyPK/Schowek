@@ -29,7 +29,7 @@ def _png_to_dib(png: bytes) -> bytes:
 
 
 class ClipboardBusy(Exception):
-    """Inny program trzyma clipzy otwarty."""
+    """Inny program trzyma schowek otwarty."""
 
 
 class Clipboard:
