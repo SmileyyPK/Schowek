@@ -146,7 +146,7 @@ and **Language** flash red.
 **Used to be called Schowek**
 - Version 1.7.0 renamed the app to Clipzy. On first start it moves your history and settings from `~/.schowek`
   to `~/.clipzy` and swaps the old open-at-login entry for the new one. If you updated through the app, the file
-  may still be called `Schowek.app` / `Schowek-Windows.exe`; you can rename it.
+  may still be called `Schowek.app` / `Schowek-Windows.exe`; you can rename it. Releases after 1.7.0 no longer include a copy under the old file name, so Schowek itself won't find new versions: download Clipzy once from Releases.
 
 **The shortcut doesn't work**
 - Another program may have taken the same key combination. Close it and start Clipzy again.
