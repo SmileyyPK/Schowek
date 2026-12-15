@@ -14,7 +14,7 @@ import ctypes.util
 import sys
 from pathlib import Path
 
-# schowek/assets/fonts — w wersji spakowanej (PyInstaller) leży w tym samym miejscu względem modułu
+# clipzy/assets/fonts — w wersji spakowanej (PyInstaller) leży w tym samym miejscu względem modułu
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 
 SANS = "Space Grotesk"

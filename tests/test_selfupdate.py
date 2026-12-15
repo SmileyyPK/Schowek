@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from schowek import selfupdate
-from schowek.updates import Release
+from clipzy import selfupdate
+from clipzy.updates import Release
 
 ZIP = "https://github.com/SmileyyPK/X/releases/download/v9.0.0/X-macOS-AppleSilicon.zip"
 EXE = "https://github.com/SmileyyPK/X/releases/download/v9.0.0/X-Windows.exe"

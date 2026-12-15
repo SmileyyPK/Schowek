@@ -8,7 +8,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from schowek import i18n, updates
+from clipzy import i18n, updates
 
 
 def fake_opener(payload=None, error=None):

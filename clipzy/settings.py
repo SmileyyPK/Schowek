@@ -1,4 +1,4 @@
-"""Ustawienia aplikacji w ~/.schowek/settings.json (na razie tylko język interfejsu)."""
+"""Ustawienia aplikacji w ~/.clipzy/settings.json (na razie tylko język interfejsu)."""
 
 from __future__ import annotations
 

@@ -2,7 +2,7 @@ import io
 
 from PIL import Image
 
-from schowek.clipboard.base import Clip
+from clipzy.clipboard.base import Clip
 
 
 def png_bytes(color: str = "red", size=(4, 3)) -> bytes:

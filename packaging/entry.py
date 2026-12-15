@@ -3,20 +3,20 @@ import os
 import sys
 
 if sys.platform not in ("darwin", "win32"):
-    sys.exit("Schowek runs on macOS and Windows.")
+    sys.exit("Clipzy runs on macOS and Windows.")
 
-from schowek.app import run
+from clipzy.app import run
 
 if os.environ.get("SMOKE_TEST"):  # CI: czy spakowana aplikacja ma wszystkie moduły
     import tkinter
 
     import customtkinter  # noqa: F401  (wczytuje motywy z plików danych)
-    import schowek.clipboard  # noqa: F401
-    import schowek.hotkey  # noqa: F401
-    import schowek.updates  # noqa: F401
+    import clipzy.clipboard  # noqa: F401
+    import clipzy.hotkey  # noqa: F401
+    import clipzy.updates  # noqa: F401
     import certifi
 
-    from schowek.tk_fonts import FONT_DIR
+    from clipzy.tk_fonts import FONT_DIR
 
     print("Tcl/Tk", tkinter.Tcl().eval("info patchlevel"))
     if not os.path.exists(certifi.where()):

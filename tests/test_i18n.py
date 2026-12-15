@@ -7,11 +7,11 @@ import time
 import unittest
 from pathlib import Path
 
-from schowek import i18n
-from schowek.app import describe, time_ago
-from schowek.history import Item
-from schowek.i18n import plural, t
-from schowek.settings import Settings
+from clipzy import i18n
+from clipzy.app import describe, time_ago
+from clipzy.history import Item
+from clipzy.i18n import plural, t
+from clipzy.settings import Settings
 
 
 def placeholders(text: str) -> set:

@@ -11,11 +11,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-LABEL = "pl.smileyy.schowek"
-MODULE = "schowek"
-RUN_VALUE = "Schowek"
+LABEL = "pl.smileyy.clipzy"
+MODULE = "clipzy"
+RUN_VALUE = "Clipzy"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-HIDDEN = "--hidden"  # przy logowaniu okno zostaje schowane, Schowek tylko nasłuchuje
+HIDDEN = "--hidden"  # przy logowaniu okno zostaje schowane, Clipzy tylko nasłuchuje
 ARGS = [HIDDEN]
 
 
@@ -32,7 +32,7 @@ def available() -> bool:
 
 def command() -> list[str]:
     if sys.platform == "darwin" and _frozen():
-        app = Path(sys.executable).resolve().parents[2]  # Schowek.app/Contents/MacOS/Schowek
+        app = Path(sys.executable).resolve().parents[2]  # Clipzy.app/Contents/MacOS/Clipzy
         return ["/usr/bin/open", "-a", str(app), *(["--args", *ARGS] if ARGS else [])]
     if _frozen():
         return [sys.executable, *ARGS]

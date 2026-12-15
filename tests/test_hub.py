@@ -2,7 +2,7 @@
 
 import unittest
 
-from schowek.hub import parse
+from clipzy.hub import parse
 
 
 class HubArgsTest(unittest.TestCase):
@@ -40,7 +40,7 @@ class RunTest(unittest.TestCase):
     """run(): --language zapisuje język przed zbudowaniem okna, --settings pokazuje ustawienia."""
 
     def tearDown(self):
-        from schowek import i18n
+        from clipzy import i18n
 
         i18n.set_language(i18n.DEFAULT_LANGUAGE)
 
@@ -49,8 +49,8 @@ class RunTest(unittest.TestCase):
         from pathlib import Path
         from unittest import mock
 
-        from schowek import app as app_module
-        from schowek.settings import Settings
+        from clipzy import app as app_module
+        from clipzy.settings import Settings
 
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "settings.json"

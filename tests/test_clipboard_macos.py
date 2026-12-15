@@ -10,7 +10,7 @@ if sys.platform == "darwin":
     from AppKit import NSPasteboard
     from Foundation import NSData
 
-    from schowek.clipboard import Clip, Clipboard
+    from clipzy.clipboard import Clip, Clipboard
 
 
 @unittest.skipUnless(sys.platform == "darwin", "tylko macOS")

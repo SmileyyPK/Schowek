@@ -14,7 +14,7 @@ from typing import Optional
 
 from .clipboard.base import Clip, ClipboardBackend
 
-log = logging.getLogger("schowek")
+log = logging.getLogger("clipzy")
 
 
 class ClipboardWatcher(threading.Thread):

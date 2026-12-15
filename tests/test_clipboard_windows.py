@@ -1,4 +1,4 @@
-"""Testy na prawdziwym schowku Windows — uruchamiane w CI albo gdy ustawisz SCHOWEK_REAL_CLIPBOARD=1
+"""Testy na prawdziwym schowku Windows — uruchamiane w CI albo gdy ustawisz CLIPZY_REAL_CLIPBOARD=1
 (nadpiszą to, co masz skopiowane)."""
 
 import io
@@ -10,16 +10,16 @@ from PIL import Image
 
 from tests.helpers import png_bytes
 
-RUN = sys.platform == "win32" and (os.environ.get("CI") or os.environ.get("SCHOWEK_REAL_CLIPBOARD"))
+RUN = sys.platform == "win32" and (os.environ.get("CI") or os.environ.get("CLIPZY_REAL_CLIPBOARD"))
 
 if sys.platform == "win32":
     import win32clipboard as wcb
     import win32con
 
-    from schowek.clipboard import Clip, Clipboard
+    from clipzy.clipboard import Clip, Clipboard
 
 
-@unittest.skipUnless(RUN, "tylko Windows (CI lub SCHOWEK_REAL_CLIPBOARD=1)")
+@unittest.skipUnless(RUN, "tylko Windows (CI lub CLIPZY_REAL_CLIPBOARD=1)")
 class WindowsClipboardTest(unittest.TestCase):
     def setUp(self) -> None:
         self.clipboard = Clipboard()

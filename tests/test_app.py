@@ -7,12 +7,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from schowek import app as app_module
-from schowek import i18n
-from schowek.clipboard.base import Clip
-from schowek.history import History
-from schowek.settings import Settings
-from schowek.watcher import ClipboardWatcher
+from clipzy import app as app_module
+from clipzy import i18n
+from clipzy.clipboard.base import Clip
+from clipzy.history import History
+from clipzy.settings import Settings
+from clipzy.watcher import ClipboardWatcher
 from tests.helpers import FakeClipboard
 
 

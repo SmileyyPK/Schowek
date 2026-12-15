@@ -1,8 +1,8 @@
 import queue
 import unittest
 
-from schowek.clipboard.base import Clip
-from schowek.watcher import ClipboardWatcher
+from clipzy.clipboard.base import Clip
+from clipzy.watcher import ClipboardWatcher
 from tests.helpers import FakeClipboard, png_bytes
 
 
@@ -45,7 +45,7 @@ class WatcherTest(unittest.TestCase):
 
         self.clipboard.read = broken
         # zapis dopiero w środku assertLogs — na wolnym runnerze wątek zdążyłby zalogować błąd wcześniej
-        with self.assertLogs("schowek", level="ERROR"):
+        with self.assertLogs("clipzy", level="ERROR"):
             self.clipboard.write(Clip("text", text="x"))
             import time
             time.sleep(0.3)

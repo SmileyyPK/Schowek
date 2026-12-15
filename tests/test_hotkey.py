@@ -2,13 +2,13 @@ import sys
 import threading
 import unittest
 
-from schowek.hotkey import GlobalHotkey
+from clipzy.hotkey import GlobalHotkey
 
 
 @unittest.skipUnless(sys.platform == "win32", "tylko Windows")
 class WindowsHotkeyTest(unittest.TestCase):
     def test_register_receive_and_stop(self) -> None:
-        from schowek.hotkey._windows import HOTKEY_ID, WM_HOTKEY, user32
+        from clipzy.hotkey._windows import HOTKEY_ID, WM_HOTKEY, user32
 
         pressed = threading.Event()
         hotkey = GlobalHotkey(pressed.set)

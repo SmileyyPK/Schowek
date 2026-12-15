@@ -9,6 +9,6 @@ if sys.platform == "darwin":
 elif sys.platform == "win32":
     from ._windows import Clipboard
 else:
-    raise ImportError("Schowek działa na macOS i Windowsie.")
+    raise ImportError("Clipzy działa na macOS i Windowsie.")
 
 __all__ = ["Clip", "Clipboard"]

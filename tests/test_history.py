@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from schowek.clipboard.base import Clip
-from schowek.history import History
+from clipzy.clipboard.base import Clip
+from clipzy.history import History
 from tests.helpers import png_bytes
 
 

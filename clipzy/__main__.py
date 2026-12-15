@@ -1,9 +1,9 @@
-"""Uruchamianie: python -m schowek"""
+"""Uruchamianie: python -m clipzy"""
 
 import sys
 
 if sys.platform not in ("darwin", "win32"):
-    sys.exit("Schowek runs on macOS and Windows.")
+    sys.exit("Clipzy runs on macOS and Windows.")
 
 from .app import run
 

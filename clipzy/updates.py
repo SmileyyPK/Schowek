@@ -55,7 +55,7 @@ def is_newer(latest: str, current: str) -> bool:
 
 
 def asset_name(app: str, system: Optional[str] = None, machine: Optional[str] = None) -> str:
-    """Nazwa pliku w Releases dla tego komputera, np. 'Schowek-macOS-AppleSilicon.zip'."""
+    """Nazwa pliku w Releases dla tego komputera, np. 'Clipzy-macOS-AppleSilicon.zip'."""
     system = system or sys.platform
     if system.startswith("win"):
         return f"{app}-Windows.exe"

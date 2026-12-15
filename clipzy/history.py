@@ -11,7 +11,7 @@ from typing import Optional
 
 from .clipboard.base import Clip
 
-DEFAULT_DIR = Path.home() / ".schowek"
+DEFAULT_DIR = Path.home() / ".clipzy"
 DEFAULT_LIMIT = 100
 
 SCHEMA = """

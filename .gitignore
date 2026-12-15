@@ -4,4 +4,4 @@ __pycache__/
 .DS_Store
 build/
 dist/
-schowek/_build_version.py
+clipzy/_build_version.py

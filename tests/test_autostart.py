@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from schowek import autostart
+from clipzy import autostart
 
 
 def fake_winreg() -> types.ModuleType:
@@ -56,15 +56,15 @@ class MacAutostartTest(unittest.TestCase):
         autostart.set_enabled(True)
         self.assertTrue(autostart.is_enabled())
         plist = plistlib.loads(autostart.agent_path().read_bytes())
-        self.assertEqual(plist["Label"], "pl.smileyy.schowek")
+        self.assertEqual(plist["Label"], "pl.smileyy.clipzy")
         self.assertTrue(plist["RunAtLoad"])
-        self.assertEqual(plist["ProgramArguments"][-3:], ["-m", "schowek", autostart.HIDDEN])
+        self.assertEqual(plist["ProgramArguments"][-3:], ["-m", "clipzy", autostart.HIDDEN])
         autostart.set_enabled(False)
         self.assertFalse(autostart.is_enabled())
         autostart.set_enabled(False)  # drugi raz bez błędu
 
     def test_app_bundle_is_opened_hidden(self) -> None:
-        exe = "/Applications/Schowek.app/Contents/MacOS/Schowek"
+        exe = "/Applications/Clipzy.app/Contents/MacOS/Clipzy"
         with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(sys, "executable", exe):
             self.assertEqual(autostart.command(),
                              ["/usr/bin/open", "-a", str(Path(exe).resolve().parents[2]), "--args", autostart.HIDDEN])
@@ -81,7 +81,7 @@ class MacAutostartTest(unittest.TestCase):
 
 
 class WindowsAutostartTest(unittest.TestCase):
-    exe = r"C:\Users\ja\Pobrane\Schowek-Windows.exe"
+    exe = r"C:\Users\ja\Pobrane\Clipzy-Windows.exe"
 
     def setUp(self) -> None:
         self.winreg = fake_winreg()
@@ -96,15 +96,15 @@ class WindowsAutostartTest(unittest.TestCase):
         self.assertTrue(autostart.available())
         autostart.set_enabled(True)
         self.assertTrue(autostart.is_enabled())
-        self.assertEqual(self.winreg.values["Schowek"], subprocess.list2cmdline([self.exe, autostart.HIDDEN]))
+        self.assertEqual(self.winreg.values["Clipzy"], subprocess.list2cmdline([self.exe, autostart.HIDDEN]))
         autostart.set_enabled(False)
         self.assertFalse(autostart.is_enabled())
         autostart.set_enabled(False)
 
     def test_refresh_fixes_moved_exe(self) -> None:
-        self.winreg.values["Schowek"] = r'"C:\stary\Schowek-Windows.exe"'
+        self.winreg.values["Clipzy"] = r'"C:\stary\Clipzy-Windows.exe"'
         autostart.refresh()
-        self.assertIn(self.exe, self.winreg.values["Schowek"])
+        self.assertIn(self.exe, self.winreg.values["Clipzy"])
 
     def test_not_available_from_source(self) -> None:
         with mock.patch.object(sys, "frozen", False):
