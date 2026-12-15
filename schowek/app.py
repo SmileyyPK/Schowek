@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 import customtkinter as ctk
 from PIL import Image
 
-from . import APP_NAME, REPO, __version__, autostart, i18n, updates
+from . import APP_NAME, REPO, __version__, autostart, i18n, selfupdate, updates
 from .clipboard import Clipboard
 from .history import History, Item
 from .hotkey import GlobalHotkey, HotkeyError
@@ -212,6 +212,7 @@ class App(ctk.CTk):
         self.watcher = watcher
         self.settings = settings if settings is not None else Settings.load()
         i18n.set_language(self.settings.language)
+        selfupdate.language = i18n.get_language
         self._thumbs: dict[str, tuple[Picture, tuple[int, int]]] = {}
         self._titles: list[tuple[ctk.CTkLabel, str, ctk.CTkFont, int]] = []
         self._list_width = 0
@@ -267,9 +268,10 @@ class App(ctk.CTk):
         ctk.CTkButton(self.update_bar, text=t("update.later"), command=self._skip_update, width=70, height=28, corner_radius=14,
                       fg_color="transparent", hover_color=PANEL_2, text_color=MUTED, font=font(12, bold=True)
                       ).pack(side="right", padx=(0, 10))
-        ctk.CTkButton(self.update_bar, text=t("update.download"), command=self._download_update, width=80, height=28,
-                      corner_radius=14, fg_color=RED, hover_color=RED_HOVER, text_color=ON_RED, font=font(12, bold=True)
-                      ).pack(side="right", padx=(0, 4))
+        self.update_button = ctk.CTkButton(self.update_bar, text=selfupdate.t("install"), command=self._download_update,
+                                           width=130, height=28, corner_radius=14, fg_color=RED, hover_color=RED_HOVER,
+                                           text_color=ON_RED, font=font(12, bold=True))
+        self.update_button.pack(side="right", padx=(0, 4))
         self._header = header
 
         # etykieta sekcji jak na stronie: czerwona kreska, „01 · HISTORIA”, licznik
@@ -619,10 +621,33 @@ class App(ctk.CTk):
             self.update_bar.pack(fill="x", padx=PAD, pady=(14, 0), after=self._header)
 
     def _download_update(self) -> None:
-        if self._update_release:
-            webbrowser.open(self._update_release.download_url)
-        self._update_visible = False
-        self.update_bar.pack_forget()
+        """Pobiera nową wersję, podmienia aplikację i uruchamia ją ponownie (bez możliwości: przeglądarka)."""
+        release = self._update_release
+        if not release:
+            return
+        events: list = []  # wyniki z wątku aktualizacji odbiera pętla okna
+        started = selfupdate.update_or_open(release, webbrowser.open, lambda text: events.append(("status", text)),
+                                            lambda: events.append(("quit", "")),
+                                            on_failed=lambda text: events.append(("failed", text)))
+        if not started:
+            self._update_visible = False
+            self.update_bar.pack_forget()
+            return
+        self.update_button.configure(state="disabled")
+
+        def poll() -> None:
+            while events:
+                kind, text = events.pop(0)
+                if kind == "quit":
+                    self.quit_app()
+                    return
+                self.update_text.configure(text=text)
+                if kind == "failed":
+                    self.update_button.configure(state="normal")
+                    return
+            self.after(200, poll)
+
+        poll()
 
     def _skip_update(self) -> None:
         if self._update_release:
